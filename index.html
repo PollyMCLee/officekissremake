@@ -33,10 +33,6 @@
   h1 .zh{color:var(--gold);}
   .tagline{margin:8px auto 0;max-width:640px;color:#e6ddf5;font-weight:700;font-size:clamp(.95rem,2.6vw,1.05rem);}
   .tagline b{color:#ffb3c1;}
-  .buildtag{display:inline-block;margin-top:10px;padding:3px 12px;border-radius:99px;
-    background:rgba(255,250,242,.16);border:1.5px solid rgba(255,250,242,.4);
-    color:#f3ecff;font-weight:900;font-size:.78rem;letter-spacing:.04em;}
-
   /* ---------- HUD ---------- */
   .hud{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 12px;}
   .hud .card{background:rgba(255,250,242,.96);color:var(--ink);border-radius:16px;padding:8px 14px;box-shadow:0 3px 8px rgba(10,4,30,.25);display:flex;flex-direction:column;justify-content:center;}
@@ -299,12 +295,11 @@
   }
 </style>
 </head>
-<body>
+<body data-difficulty="normal">
 <div class="wrap">
   <header>
     <h1>Office Kiss <span class="zh">辦公室偷情</span></h1>
     <p class="tagline">The classic flash game, remade with love. <b>Every pairing welcome</b> — choose who you are, choose who you kiss, and don't let the boss catch you before 5pm.</p>
-    <span class="buildtag">Build v2026.12.30-light · auto-resume</span>
   </header>
 
   <!-- HUD -->
@@ -462,11 +457,11 @@
     <section class="diffcard" aria-labelledby="diffTitle">
       <h2 id="diffTitle">Difficulty</h2>
       <div class="diffseg" id="diffSeg" role="group" aria-label="Difficulty">
-        <button type="button" data-diff="easy" aria-pressed="true">
+        <button type="button" data-diff="easy" aria-pressed="false">
           <span class="dname">😊 Easy</span>
           <span class="ddesc">Suspicion bar shown · 1-in-3 she hangs up</span>
         </button>
-        <button type="button" data-diff="normal" aria-pressed="false">
+        <button type="button" data-diff="normal" aria-pressed="true">
           <span class="dname">😬 Normal</span>
           <span class="ddesc">No suspicion bar · seen kissing = caught</span>
         </button>
@@ -960,7 +955,7 @@
     normal:    {label:"Normal",    finishChance:1/3, instant:true},
     difficult: {label:"Difficult", finishChance:1/2, instant:true}
   };
-  var difficulty = "easy";
+  var difficulty = "normal";
   function diff(){ return DIFFS[difficulty]; }
   function applyDifficulty(d){
     difficulty = d;
@@ -1738,7 +1733,7 @@
   $("changeBtn").addEventListener("click", backToSetup);
 
   /* ---------------- init ---------------- */
-  applyDifficulty("easy");
+  applyDifficulty("normal");
   buildPickers("you");
   buildPickers("crush");
   renderCharacters();
