@@ -21,7 +21,7 @@
   @media (prefers-color-scheme: dark){
     :root{ --bg:#180f30; --bg2:#0d2a33; --panel:#fff6ea; }
   }
-  html,body{margin:0;padding:0;}
+  html,body{margin:0;padding:0;overscroll-behavior:none;}
   body{
     font-family:"Nunito",system-ui,sans-serif; color:#fff; min-height:100vh;
     background:
@@ -47,18 +47,18 @@
   #comboVal.hot{color:var(--coral-dark);}
   .daycard{flex:1 1 220px;min-width:200px;}
   .daybar{height:12px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:6px;position:relative;}
-  .dayfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--coral));transition:width .2s linear;}
+  .dayfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--coral));}
   .daylabels{display:flex;justify-content:space-between;font-size:.72rem;font-weight:900;color:var(--muted);margin-top:3px;}
   .suscard{flex:1 1 180px;min-width:170px;}
   body[data-difficulty="normal"] .suscard,
   body[data-difficulty="difficult"] .suscard{display:none;}
   .susbar{height:12px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:6px;}
-  .susfill{height:100%;width:0%;background:#3fae5a;border-radius:99px;transition:width .12s linear, background .2s;}
+  .susfill{height:100%;width:0%;background:#3fae5a;border-radius:99px;transition:background .2s;}
   .iconbtn{background:rgba(255,250,242,.96);color:var(--ink);border:0;border-radius:16px;padding:8px 14px;font-family:"Fredoka",sans-serif;font-weight:600;font-size:1rem;cursor:pointer;box-shadow:0 6px 18px rgba(10,4,30,.3);}
   .iconbtn:active{transform:translateY(1px);}
 
   /* ---------- Scene ---------- */
-  .scene-shell{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:4px solid rgba(255,250,242,.9);background:#bfe8e2;}
+  .scene-shell{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:4px solid rgba(255,250,242,.9);background:#bfe8e2;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}
   .scene-shell svg.scene{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;}
   #bubble{
     position:absolute;z-index:5;left:1.5%;top:1.5%;max-width:29%;background:#fff;color:var(--ink);
@@ -83,7 +83,7 @@
      so they form a backdrop and never cover faces or any text. */
   .heart-svg{pointer-events:none;text-anchor:middle;font-family:"Nunito",sans-serif;font-weight:900;
     transform-box:fill-box;transform-origin:center;
-    animation:floatUp 1.35s ease-out forwards;will-change:transform,opacity;}
+    animation:floatUp 1.35s ease-out forwards;}
   @keyframes floatUp{
     0%{transform:translate(0,0) scale(.55) rotate(0deg);opacity:0;}
     15%{opacity:1;}
@@ -720,8 +720,27 @@
   /* ---------------- sound ---------------- */
   var audio = null, soundOn = true;
   function ensureAudio(){
+    if(audio && audio.state === "closed"){
+      /* iOS can kill the context after an interruption; rebuild cleanly
+         instead of scheduling onto a dead graph forever. */
+      audio = null;
+      if(typeof music !== "undefined" && music){ stopMusic(); music.master = null; music.noiseBuf = null; }
+    }
     if(!audio){ try{ audio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
-    if(audio && audio.state === "suspended") audio.resume();
+    if(audio && (audio.state === "suspended" || audio.state === "interrupted")){
+      try{ var pr = audio.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+    }
+  }
+  /* Every synthesized note creates nodes; disconnect them when they end
+     so the audio graph cannot grow for the whole session. On a phone,
+     thousands of still-connected oscillators/gains are exactly the kind
+     of slow accumulation that gets the tab killed and reloaded. */
+  function reap(src){
+    var nodes = Array.prototype.slice.call(arguments, 1);
+    src.onended = function(){
+      try{ src.disconnect(); }catch(e){}
+      for(var i = 0; i < nodes.length; i++){ try{ nodes[i].disconnect(); }catch(e){} }
+    };
   }
   function tone(freq, dur, type, vol, slideTo){
     if(!soundOn || !audio) return;
@@ -730,7 +749,7 @@
     if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     g.gain.setValueAtTime(vol || .12, t);
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    o.connect(g); g.connect(audio.destination); reap(o, g); o.start(t); o.stop(t + dur);
   }
   function pop(f){ ensureAudio(); tone(f || 700, .12, "sine", .08, (f||700)*1.6); }
   function kissSound(){ tone(520 + Math.random()*260, .14, "sine", .1, 980 + Math.random()*300); }
@@ -775,7 +794,7 @@
     g.gain.setValueAtTime(.0001, time);
     g.gain.exponentialRampToValueAtTime(vol || .08, time + .015);
     g.gain.exponentialRampToValueAtTime(.0001, time + dur);
-    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+    o.connect(g); g.connect(musicMaster()); reap(o, g); o.start(time); o.stop(time + dur + .05);
   }
   function mPluck(freq, time, vol){
     mNote(freq, time, .55, "triangle", vol);
@@ -790,7 +809,7 @@
       g.gain.exponentialRampToValueAtTime(vol, time + .45);
       g.gain.setValueAtTime(vol, time + dur - .5);
       g.gain.exponentialRampToValueAtTime(.0001, time + dur);
-      o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+      o.connect(g); g.connect(musicMaster()); reap(o, g); o.start(time); o.stop(time + dur + .05);
     });
   }
   /* singing lead in an erhu spirit: soft attack, gentle vibrato that
@@ -808,7 +827,8 @@
     g.gain.exponentialRampToValueAtTime(vol, time + .07);
     g.gain.setValueAtTime(vol * .85, time + Math.max(.08, dur - .12));
     g.gain.exponentialRampToValueAtTime(.0001, time + dur);
-    o.connect(g); g.connect(musicMaster());
+    o.connect(g); g.connect(musicMaster()); reap(o, g, lfoGain);
+    lfo.onended = function(){ try{ lfo.disconnect(); }catch(e){} };
     o.start(time); o.stop(time + dur + .05);
     lfo.start(time); lfo.stop(time + dur + .05);
     mNote(freq * 2, time, dur * .8, "sine", vol * .18);
@@ -819,7 +839,7 @@
     o.frequency.exponentialRampToValueAtTime(38, time + .14);
     g.gain.setValueAtTime(vol || .5, time);
     g.gain.exponentialRampToValueAtTime(.0001, time + .24);
-    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + .28);
+    o.connect(g); g.connect(musicMaster()); reap(o, g); o.start(time); o.stop(time + .28);
   }
   /* booming 808 sub-bass: pitch drops into the root and rings out */
   function m808(time, freq, dur, vol){
@@ -829,7 +849,7 @@
     g.gain.setValueAtTime(.0001, time);
     g.gain.exponentialRampToValueAtTime(vol || .42, time + .012);
     g.gain.exponentialRampToValueAtTime(.0001, time + dur);
-    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+    o.connect(g); g.connect(musicMaster()); reap(o, g); o.start(time); o.stop(time + dur + .05);
     mNote(freq*2, time, Math.min(dur, .3), "triangle", .05);
   }
   function mNoise(time, dur, filterType, freq, vol){
@@ -843,7 +863,7 @@
     var g = audio.createGain();
     g.gain.setValueAtTime(vol, time);
     g.gain.exponentialRampToValueAtTime(.0001, time + dur);
-    src.connect(f); f.connect(g); g.connect(musicMaster());
+    src.connect(f); f.connect(g); g.connect(musicMaster()); reap(src, f, g);
     src.start(time); src.stop(time + dur + .05);
   }
   function mSnare(time){ mNoise(time, .14, "bandpass", 1800, .26); mNote(190, time, .08, "triangle", .07); }
@@ -854,13 +874,27 @@
   }
   function mHat(time, open){ mNoise(time, open ? .22 : .05, "highpass", 7000, open ? .1 : .065); }
 
+  var HIP_BASS = {0:[55,.62], 7:[55,.3], 10:[43.65,.55], 14:[65.41,.3],
+                  16:[55,.62], 23:[49,.34], 26:[41.2,.55], 30:[55,.3]};
+  var HIP_RIFF = {2:880, 5:1046.5, 11:783.99, 18:880, 21:659.25, 27:783.99};
+  var CN_CHORDS = [[293.66,369.99,440],[220,277.18,329.63],
+                   [246.94,293.66,369.99],[196,246.94,293.66]];
+  var CN_BASS = [146.83,110,123.47,98];
+  var CN_ARP = [0,1,2,1,0,2,1,2];
+  var CN_LEAD = {0:[587.33,3], 3:[493.88,1], 4:[440,2], 6:[493.88,2],
+                 8:[554.37,3], 11:[493.88,1], 12:[440,2], 14:[369.99,2],
+                 16:[587.33,2], 18:[659.25,2], 20:[739.99,3], 23:[659.25,1],
+                 24:[587.33,3], 27:[493.88,1], 28:[440,2], 30:[369.99,2]};
+  var EN_CHORDS = [[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]];
+  var EN_ROOTS = [130.81,98,110,87.31];
+  var EN_TUNE = {0:659.25,2:587.33,4:523.25,6:587.33, 8:587.33,10:493.88,12:587.33,14:783.99,
+                 16:659.25,18:523.25,20:440,22:523.25, 24:587.33,26:523.25,28:440,30:523.25};
   function scheduleStep(track, s, t){
     if(track === "hiphop"){
       /* heavy-bass pattern: kick + long 808 sub on every bass hit,
          clap-layered snare, trap hat rolls at the end of each bar */
       var b = s % 16;
-      var bass808 = {0:[55,.62], 7:[55,.3], 10:[43.65,.55], 14:[65.41,.3],
-                     16:[55,.62], 23:[49,.34], 26:[41.2,.55], 30:[55,.3]}[s];
+      var bass808 = HIP_BASS[s];
       if(bass808){ mKick(t, bass808[1] > .4 ? .42 : .34); m808(t, bass808[0], bass808[1], .44); }
       if(s === 3 || s === 19) mKick(t, .22);              /* ghost kicks */
       if(b === 4 || b === 12){ mSnare(t); mClap(t); }
@@ -869,7 +903,7 @@
       if(s === 0) mNote(55, t, 2.7, "sine", .1);          /* sub floor under bar 1 */
       if(s === 16) mNote(49, t, 2.7, "sine", .09);        /* sub floor under bar 2 */
       if(s === 16) [440,523.25,659.25,783.99].forEach(function(f){ mNote(f, t, .34, "triangle", .026); });
-      var riff = {2:880, 5:1046.5, 11:783.99, 18:880, 21:659.25, 27:783.99}[s];
+      var riff = HIP_RIFF[s];
       if(riff) mPluck(riff, t, .034);
     } else if(track === "chinese"){
       /* Chinese pop ballad in D: D - A - Bm - G, one chord per bar.
@@ -877,12 +911,11 @@
          beat, while the erhu-style lead sings a pentatonic line with
          long held notes, the way a Mandopop/Cantopop love song does. */
       var bar = Math.floor(s/8), w8 = s % 8;
-      var chordTones = [[293.66,369.99,440],[220,277.18,329.63],
-                        [246.94,293.66,369.99],[196,246.94,293.66]][bar];
-      var bassRoot = [146.83,110,123.47,98][bar];
+      var chordTones = CN_CHORDS[bar];
+      var bassRoot = CN_BASS[bar];
       if(w8 === 0) chordTones.forEach(function(f){ mPad(f, t, 2.85, .02); });
       /* piano: rolling arpeggio, root doubled low on the downbeat */
-      var arp = [0,1,2,1,0,2,1,2][w8];
+      var arp = CN_ARP[w8];
       mPluck(chordTones[arp] * 2, t, w8 % 2 === 0 ? .042 : .03);
       if(w8 === 0) mPluck(bassRoot * 2, t, .05);
       if(w8 === 4) mPluck(bassRoot * 3, t, .028);
@@ -895,18 +928,15 @@
       if(w8 === 4) mNote(bassRoot, t, .8, "sine", .08);
       if(w8 === 6) mNote(bassRoot * 1.5, t, .55, "sine", .055);
       /* the sung line: [step, freq, length in steps] */
-      var lead = {0:[587.33,3], 3:[493.88,1], 4:[440,2], 6:[493.88,2],
-                  8:[554.37,3], 11:[493.88,1], 12:[440,2], 14:[369.99,2],
-                  16:[587.33,2], 18:[659.25,2], 20:[739.99,3], 23:[659.25,1],
-                  24:[587.33,3], 27:[493.88,1], 28:[440,2], 30:[369.99,2]}[s];
+      var lead = CN_LEAD[s];
       if(lead) mLead(lead[0], t, lead[1] * STEP_DUR.chinese * 1.02, .085);
       /* guzheng-style sparkle answering at each phrase end */
       if(s === 7 || s === 15 || s === 23 || s === 31){
         [880,739.99,587.33].forEach(function(f, i){ mPluck(f, t + i*.09, .026 - i*.006); });
       }
     } else { /* english pop: C - G - Am - F */
-      var chords = [[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]];
-      var roots = [130.81,98,110,87.31];
+      var chords = EN_CHORDS;
+      var roots = EN_ROOTS;
       var ci = Math.floor(s/8), w = s % 8;
       if(w === 0 || w === 4) mKick(t, .3);
       if(w === 2 || w === 6) mSnare(t);
@@ -915,13 +945,20 @@
       if(w % 2 === 1) mPluck(chords[ci][w % 3] * 2, t, .038);
       if(w === 0 || w === 4) mNote(roots[ci], t, .42, "triangle", .15);
       if(w === 6) mNote(roots[ci] * 1.5, t, .3, "triangle", .09);
-      var tune = {0:659.25,2:587.33,4:523.25,6:587.33, 8:587.33,10:493.88,12:587.33,14:783.99,
-                  16:659.25,18:523.25,20:440,22:523.25, 24:587.33,26:523.25,28:440,30:523.25}[s];
+      var tune = EN_TUNE[s];
       if(tune) mNote(tune, t, .52, "sine", .075);
     }
   }
   function scheduleMusic(){
-    while(music.nextTime < audio.currentTime + .28){
+    if(!audio || !music.track) return;
+    /* If the tab was hidden/throttled or the audio clock jumped, nextTime
+       can be far in the past. The old loop then scheduled every missed
+       step at once — hundreds of oscillators starting immediately, a
+       classic way to get a mobile tab killed. Skip the missed music. */
+    if(music.nextTime < audio.currentTime - .25)
+      music.nextTime = audio.currentTime + .06;
+    var guard = 0;
+    while(music.nextTime < audio.currentTime + .28 && guard++ < 6){
       scheduleStep(music.track, music.step, music.nextTime);
       music.nextTime += STEP_DUR[music.track];
       music.step = (music.step + 1) % 32;
@@ -932,7 +969,7 @@
     ensureAudio();
     if(!audio || !soundOn) return;
     var track = musicTrackForSkin(state.crush.skin);
-    if(music.timer && music.track === track) return;
+    if(music.timer && music.track === track){ scheduleMusic(); return; }
     music.track = track; music.step = 0; music.nextTime = audio.currentTime + .07;
     if(!music.timer) music.timer = setInterval(scheduleMusic, 90);
     scheduleMusic();
@@ -1075,6 +1112,109 @@
     if(tapHintTimer){ clearTimeout(tapHintTimer); tapHintTimer = null; }
   }
 
+  /* In-progress state is mirrored into the URL hash (throttled), so if
+     the phone kills and reloads the tab mid-game, the day is restored
+     paused instead of resetting to the start screen. No storage APIs:
+     the hash rides along with the reload itself. */
+  var lastSnapshotAt = 0, lastSnapshotStr = "";
+  function saveSnapshot(force){
+    if(!game || game.over || !document.body.classList.contains("playing")) return;
+    var now = performance.now();
+    if(!force && now - lastSnapshotAt < 2000) return;
+    lastSnapshotAt = now;
+    var remain = Math.max(0, game.bossUntil - game.t);
+    var s = "g=1&d=" + difficulty +
+      "&you=" + state.you.gender + "," + state.you.skin +
+      "&crush=" + state.crush.gender + "," + state.crush.skin +
+      "&t=" + game.t.toFixed(2) + "&score=" + Math.floor(game.score) +
+      "&sus=" + Math.round(game.suspicion) + "&boss=" + game.boss +
+      "&face=" + game.facing + "&until=" + remain.toFixed(2) +
+      "&will=" + (game.willFinish ? 1 : 0) + "&k=" + game.kisses +
+      "&long=" + game.longest.toFixed(2) + "&hint=" + (tapHintDone ? 1 : 0) +
+      "&sound=" + (soundOn ? 1 : 0);
+    if(s === lastSnapshotStr) return;
+    lastSnapshotStr = s;
+    try{ history.replaceState(null, "", "#" + s); }catch(e){}
+  }
+  function clearSnapshot(){
+    lastSnapshotStr = "";
+    try{ if(location.hash) history.replaceState(null, "", "#"); }catch(e){}
+  }
+  function restoreSnapshot(){
+    var hash = location.hash ? location.hash.slice(1) : "";
+    if(hash.indexOf("g=1") !== 0) return false;
+    var p;
+    try{ p = new URLSearchParams(hash); }catch(e){ return false; }
+    var t = parseFloat(p.get("t"));
+    if(!(t >= 0 && t < DAY_SECONDS)) return false;
+    function num(key, lo, hi){
+      var v = parseFloat(p.get(key));
+      if(!(v >= lo)) v = lo;
+      return Math.min(hi, v);
+    }
+    function person(key, fallback){
+      var v = (p.get(key) || "").split(",");
+      var genders = ["woman", "man", "nb"];
+      var skin = parseInt(v[1], 10);
+      return {
+        gender: genders.indexOf(v[0]) >= 0 ? v[0] : fallback.gender,
+        skin: skin >= 0 && skin <= 2 ? skin : fallback.skin
+      };
+    }
+    var d = p.get("d");
+    if(DIFFS[d]) applyDifficulty(d);
+    var you = person("you", state.you), crush = person("crush", state.crush);
+    state.you.gender = you.gender; state.you.skin = you.skin;
+    state.crush.gender = crush.gender; state.crush.skin = crush.skin;
+    buildPickers("you"); buildPickers("crush");
+    renderCharacters(); updateMusicTag();
+    soundOn = p.get("sound") !== "0";
+    $("soundBtn").textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+    $("soundBtn").setAttribute("aria-pressed", soundOn ? "true" : "false");
+    tapHintDone = p.get("hint") === "1";
+    if(tapHintDone) $("tapHint").classList.remove("show");
+    var boss = p.get("boss");
+    if(boss !== "phone" && boss !== "warn" && boss !== "watch") boss = "phone";
+    game = {
+      t: t, progress: t / DAY_SECONDS, score: num("score", 0, 1e7),
+      suspicion: num("sus", 0, 100), holding: false, holdTime: 0,
+      kisses: Math.floor(num("k", 0, 1e5)), longest: num("long", 0, DAY_SECONDS),
+      boss: boss, bossUntil: t + num("until", .25, 4),
+      facing: p.get("face") === "right" ? "right" : "left",
+      willFinish: p.get("will") === "1",
+      paused: true, over: false, heartTimer: 0, kissTimer: 0,
+      pressStart: 0, pointerId: null
+    };
+    document.body.classList.add("playing");
+    scene.classList.remove("kissing"); scene.classList.remove("game-over");
+    scene.classList.add("paused");
+    $("result").classList.remove("show");
+    $("pauseBtn").textContent = "▶ Resume";
+    scene.setAttribute("data-boss", boss);
+    scene.setAttribute("data-facing", game.facing);
+    if(boss === "warn"){
+      bubble.textContent = "Okay, gotta go — bye!"; bubble.className = "show danger";
+      showAlert("!", false);
+    } else if(boss === "watch"){
+      bubble.textContent = pick(WATCH_LINES); bubble.className = "show danger";
+      showAlert("!", false);
+    } else if(game.facing === "right"){
+      bubble.textContent = pick(TURN_LINES); bubble.className = "show turn";
+      showAlert("?", true);
+    } else {
+      bubble.textContent = "📞 " + pick(PHONE_LINES); bubble.className = "show";
+      hideAlert();
+    }
+    pausedBubble = {text: bubble.textContent, cls: bubble.className};
+    bubble.textContent = "↩️ Welcome back — tap Resume to keep playing.";
+    bubble.className = "show";
+    music.wanted = true;   /* restarts on the Resume tap (a user gesture) */
+    riskShown = false; riskTag.classList.remove("show");
+    updateBigHeart(); updateHud();
+    lastSnapshotStr = hash;
+    return true;
+  }
+
   function startGame(){
     ensureAudio();
     closeInstructions(true);
@@ -1083,7 +1223,9 @@
       kisses:0, longest:0, boss:"idle", bossUntil:0, facing:"left", willFinish:false,
       paused:false, over:false, heartTimer:0, kissTimer:0, pressStart:0
     };
-    startMusic();
+    clearHeartEffects();
+    riskShown = false; pausedBubble = null;
+    stopMusic(); startMusic();   /* fresh interval + step on every restart */
     document.body.classList.add("playing");
     showTapHintOnce();
     $("result").classList.remove("show");
@@ -1094,14 +1236,16 @@
     $("pauseBtn").textContent = "⏸ Pause";
     setBoss("phone");
     updateHud();
-    lastTs = null;
     if(raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
+    raf = null; lastTs = null;
+    ensureLoop();
+    saveSnapshot(true);
     scene.scrollIntoView({behavior:"smooth", block:"start"});
   }
 
   function endGame(caught){
     game.over = true; game.holding = false; game.pointerId = null;
+    stopMusic(); clearSnapshot(); riskShown = false;
     hideTapHintForever();
     updateBigHeart();
     scene.classList.remove("kissing");
@@ -1162,27 +1306,57 @@
     var c = stops[i].map(function(v,k){ return Math.round(v + (stops[i+1][k]-v)*f); });
     return "rgb("+c.join(",")+")";
   }
+  var hudEls = {
+    score: $("scoreVal"), combo: $("comboVal"), time: $("timeVal"),
+    dayFill: $("dayFill"), susFill: $("susFill"),
+    hourHand: $("hourHand"), minHand: $("minHand"),
+    sun: $("sun"), sky: $("skyRect")
+  };
+  var hudCache = {};
+  function hudSet(key, value, apply){
+    if(hudCache[key] === value) return;
+    hudCache[key] = value;
+    apply(value);
+  }
+  /* Called every frame, so it must be nearly free: cached elements and
+     DOM writes only when the displayed value actually changed. The old
+     version rewrote text, widths, clock hands, sun and sky fill 60x/sec,
+     repainting the big SVG constantly — heavy on a phone GPU. */
   function updateHud(){
     if(!game) return;
-    $("scoreVal").textContent = Math.floor(game.score).toLocaleString();
+    hudSet("score", Math.floor(game.score), function(v){
+      hudEls.score.textContent = v.toLocaleString();
+    });
     var mult = 1 + Math.min(1.5, game.holdTime*.5);
-    var cv = $("comboVal");
-    cv.textContent = "×" + mult.toFixed(1);
-    cv.classList.toggle("hot", mult >= 2);
-    $("timeVal").textContent = fmtTime(game.progress);
-    $("dayFill").style.width = (game.progress*100) + "%";
-    var sf = $("susFill");
-    sf.style.width = game.suspicion + "%";
-    sf.style.background = game.suspicion > 66 ? "#e23b3b" : game.suspicion > 33 ? "#f08c2e" : "#3fae5a";
-    /* wall clock + sun */
+    hudSet("combo", Math.round(mult * 10), function(v){
+      hudEls.combo.textContent = "×" + (v / 10).toFixed(1);
+      hudEls.combo.classList.toggle("hot", v >= 20);
+    });
+    hudSet("time", Math.floor(game.progress * 480), function(){
+      hudEls.time.textContent = fmtTime(game.progress);
+    });
+    hudSet("day", Math.round(game.progress * 1000), function(v){
+      hudEls.dayFill.style.width = (v / 10) + "%";
+    });
+    hudSet("sus", Math.round(game.suspicion), function(v){
+      hudEls.susFill.style.width = v + "%";
+      hudEls.susFill.style.background = v > 66 ? "#e23b3b" : v > 33 ? "#f08c2e" : "#3fae5a";
+    });
+    /* wall clock + sun, quantized so attributes change a few times/sec */
     var mins = 9*60 + game.progress*8*60;
-    $("hourHand").setAttribute("transform","rotate("+((mins/60%12)*30)+" 118 92)");
-    $("minHand").setAttribute("transform","rotate("+((mins%60)*6)+" 118 92)");
-    var ang = Math.PI * (1 - game.progress);
-    var sun = $("sun");
-    sun.setAttribute("cx", 789 + Math.cos(ang)*105);
-    sun.setAttribute("cy", 196 - Math.sin(ang)*118);
-    $("skyRect").setAttribute("fill", skyColor(game.progress));
+    hudSet("hour", Math.round((mins/60%12)*30), function(v){
+      hudEls.hourHand.setAttribute("transform", "rotate(" + v + " 118 92)");
+    });
+    hudSet("min", Math.round((mins%60)*6), function(v){
+      hudEls.minHand.setAttribute("transform", "rotate(" + v + " 118 92)");
+    });
+    var skyStep = Math.round(game.progress * 64);
+    hudSet("sky", skyStep, function(v){
+      var ang = Math.PI * (1 - v / 64);
+      hudEls.sun.setAttribute("cx", Math.round(789 + Math.cos(ang)*105));
+      hudEls.sun.setAttribute("cy", Math.round(196 - Math.sin(ang)*118));
+      hudEls.sky.setAttribute("fill", skyColor(v / 64));
+    });
   }
 
   /* Hearts start big and keep growing the longer the kiss is held
@@ -1192,8 +1366,14 @@
   }
   /* Floating hearts are drawn in the backdrop layer behind the couple,
      so they never cover the characters or any text. */
+  var HEART_COLORS = ["#ff5d84", "#e85d75", "#ff8fa3", "#e23b3b"];
+  var heartPool = [], heartSpawnTimers = [];
   function spawnHeart(big){
-    var h = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    var layer = $("heartsLayer");
+    /* hard cap: hearts can never accumulate in the DOM */
+    if(layer.childElementCount >= (big ? 18 : 14)) return;
+    var h = heartPool.pop() ||
+      document.createElementNS("http://www.w3.org/2000/svg", "text");
     h.setAttribute("class", "heart-svg"); h.textContent = "♥";
     var g = holdGrowth();
     var size = big ? rand(44,80) : rand(30,46) + g * rand(34,54);
@@ -1202,38 +1382,71 @@
     h.setAttribute("y", (185 + rand(-10,16)).toFixed(0));
     h.style.setProperty("--drift", rand(-50,50) * (1 + g*.8) + "px");
     h.style.setProperty("--spin", rand(-28,28) + "deg");
-    h.setAttribute("fill", pick(["#ff5d84","#e85d75","#ff8fa3","#e23b3b"]));
+    h.setAttribute("fill", pick(HEART_COLORS));
     var dur = 1.35 + g * .45;
     h.style.animationDuration = dur + "s";
-    $("heartsLayer").appendChild(h);
-    setTimeout(function(){ h.remove(); }, dur * 1000 + 80);
+    layer.appendChild(h);
+    /* pooled nodes need their CSS animation restarted explicitly */
+    try{
+      var anims = h.getAnimations ? h.getAnimations() : [];
+      for(var i = 0; i < anims.length; i++){ anims[i].cancel(); anims[i].play(); }
+    }catch(e){}
+    setTimeout(function(){
+      h.remove();
+      if(heartPool.length < 16) heartPool.push(h);
+    }, dur * 1000 + 80);
+  }
+  function clearHeartEffects(){
+    for(var i = 0; i < heartSpawnTimers.length; i++)
+      clearTimeout(heartSpawnTimers[i]);
+    heartSpawnTimers = [];
+    var layer = $("heartsLayer");
+    while(layer.firstChild){
+      var n = layer.firstChild;
+      n.remove();
+      if(heartPool.length < 16) heartPool.push(n);
+    }
   }
   /* the big heart behind the couple swells (and pulses harder) while
      you keep holding — it sits at the back, blocking nothing */
-  var bigHeart = $("bigHeart");
+  var bigHeart = $("bigHeart"), bigHeartTransform = "";
   function updateBigHeart(){
     if(game && game.holding && !game.over){
       var g = holdGrowth();
       var pulse = Math.sin(performance.now() / 95) * .045 * (.5 + g);
       var scale = .62 + g * 1.25 + pulse;
-      bigHeart.setAttribute("transform",
-        "translate(710 185) scale(" + scale.toFixed(3) + ")");
+      var tr = "translate(710 185) scale(" + scale.toFixed(3) + ")";
+      if(tr !== bigHeartTransform){
+        bigHeartTransform = tr;
+        bigHeart.setAttribute("transform", tr);
+      }
       bigHeart.classList.add("show");
     } else {
       bigHeart.classList.remove("show");
     }
   }
   function burstHearts(n){
-    for(var i=0;i<n;i++) (function(i){ setTimeout(function(){ spawnHeart(true); }, i*70); })(i);
+    for(var i=0;i<n;i++) (function(i){
+      heartSpawnTimers.push(setTimeout(function(){ spawnHeart(true); }, i*70));
+    })(i);
   }
 
+  var riskShown = false;
+  function ensureLoop(){
+    if(!raf && game && !game.over && !game.paused){
+      lastTs = null;
+      raf = requestAnimationFrame(loop);
+    }
+  }
   function loop(ts){
+    raf = null;
+    /* The old loop re-requested itself forever, even after game over,
+       waking the CPU 60x/sec for the rest of the session. */
+    if(!game || game.over || game.paused){ lastTs = null; return; }
     raf = requestAnimationFrame(loop);
-    if(!game || game.over) return;
     if(lastTs === null) lastTs = ts;
     var dt = Math.min(.05, (ts - lastTs)/1000);
     lastTs = ts;
-    if(game.paused) return;
 
     game.t += dt;
     game.progress = Math.min(1, game.t / DAY_SECONDS);
@@ -1275,9 +1488,14 @@
     if(!game.holding || (game.boss === "phone" && game.facing === "left")){
       game.suspicion = Math.max(0, game.suspicion - 20*dt);
     }
-    riskTag.classList.toggle("show",
-      game.holding && (game.boss === "watch" || (game.boss === "phone" && game.facing === "right")));
+    var risk = !!(game.holding &&
+      (game.boss === "watch" || (game.boss === "phone" && game.facing === "right")));
+    if(risk !== riskShown){
+      riskShown = risk;
+      riskTag.classList.toggle("show", risk);
+    }
     updateHud();
+    saveSnapshot(false);
 
     if(!diff().instant && game.suspicion >= 100){ game.suspicion = 100; updateHud(); endGame(true); return; }
     if(game.progress >= 1){ endGame(false); return; }
@@ -1318,16 +1536,34 @@
     }
     game.holding = false;
     scene.classList.remove("kissing");
+    riskShown = false;
     riskTag.classList.remove("show");
     updateBigHeart();
+    saveSnapshot(false);
   }
   /* No kiss button: pressing anywhere on the office screen kisses. */
   scene.addEventListener("pointerdown", function(e){
-    if(document.body.classList.contains("playing") && !e.target.closest("#result")) pressStart(e);
+    if(!document.body.classList.contains("playing")) return;
+    if(e.target.closest("#result")) return;
+    e.preventDefault();
+    pressStart(e);
   });
-  scene.addEventListener("contextmenu", function(e){
+  /* iOS gesture locking while playing: a hold that drifts must not turn
+     into pull-to-refresh, scroll, pinch-zoom or a long-press callout —
+     any of those can reload the page back to the start screen. */
+  ["touchstart", "touchmove"].forEach(function(type){
+    scene.addEventListener(type, function(e){
+      if(document.body.classList.contains("playing") &&
+         !e.target.closest("#result")) e.preventDefault();
+    }, {passive: false});
+  });
+  document.addEventListener("contextmenu", function(e){
     if(document.body.classList.contains("playing")) e.preventDefault();
   });
+  document.addEventListener("gesturestart", function(e){
+    if(document.body.classList.contains("playing")) e.preventDefault();
+  });
+  window.addEventListener("blur", function(){ pressEnd(); });
   window.addEventListener("pointerup", pressEnd);
   window.addEventListener("pointercancel", pressEnd);
   window.addEventListener("keydown", function(e){
@@ -1340,16 +1576,48 @@
     if(e.code === "Space" && game && game.pointerId === null) pressEnd();
   });
 
+  var pausedBubble = null;
   function togglePause(){
     if(!game || game.over) return;
     game.paused = !game.paused;
     scene.classList.toggle("paused", game.paused);
-    if(game.paused){ pressEnd(); stopMusic(); }
-    else if(music.wanted) startMusic();
+    if(game.paused){
+      pressEnd(); stopMusic();
+      pausedBubble = {text: bubble.textContent, cls: bubble.className};
+      bubble.textContent = "⏸ Paused — coffee break.";
+      bubble.className = "show";
+      saveSnapshot(true);
+    } else {
+      ensureAudio();
+      if(pausedBubble){
+        bubble.textContent = pausedBubble.text;
+        bubble.className = pausedBubble.cls;
+        pausedBubble = null;
+      }
+      if(music.wanted) startMusic();
+      ensureLoop();
+    }
     $("pauseBtn").textContent = game.paused ? "▶ Resume" : "⏸ Pause";
-    bubble.textContent = game.paused ? "⏸ Paused — coffee break." : bubble.textContent;
-    if(game.paused) bubble.className = "show";
   }
+  /* Leaving the tab/app mid-game: stop the music interval, snapshot the
+     day, and auto-pause so nothing accumulates (or catches you) while
+     the page is hidden — and so a kill/reload restores where you were. */
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){
+      saveSnapshot(true);
+      stopMusic();
+      if(game && document.body.classList.contains("playing") &&
+         !game.over && !game.paused) togglePause();
+    } else if(music.wanted &&
+        (!document.body.classList.contains("playing") ||
+         (game && !game.paused && !game.over))){
+      startMusic();
+    }
+  });
+  window.addEventListener("pagehide", function(){
+    saveSnapshot(true);
+    stopMusic();
+  });
   $("pauseBtn").addEventListener("click", togglePause);
 
   /* Instructions hide behind their button while playing. Opening them
@@ -1388,6 +1656,10 @@
   $("againBtn").addEventListener("click", startGame);
   function backToSetup(){
     if(game) game.over = true;
+    if(raf) cancelAnimationFrame(raf);
+    raf = null; lastTs = null;
+    stopMusic(); clearSnapshot(); clearHeartEffects();
+    riskShown = false; pausedBubble = null;
     closeInstructions(true);
     document.body.classList.remove("playing");
     $("result").classList.remove("show");
@@ -1414,6 +1686,7 @@
   updateMusicTag();
   game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true};
   updateHud();
+  restoreSnapshot();   /* a tab that was killed mid-game resumes its day */
 })();
 </script>
 </body>
