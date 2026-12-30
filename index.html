@@ -310,6 +310,13 @@
   .resultcard .ghostbtn{color:var(--ink);border-color:#d9c8f0;width:100%;margin-top:10px;min-height:52px;padding:12px;}
   footer{text-align:center;color:#cbbde6;font-weight:700;font-size:.85rem;margin-top:22px;line-height:1.6;}
   footer a{color:#ffb3c1;}
+  /* tiny version tag at the very bottom, below everything; stays visible
+     during play (unlike the footer) so a cached old build is obvious */
+  .versiontag{
+    text-align:center;font-size:.68rem;font-weight:600;letter-spacing:.04em;
+    color:rgba(203,189,230,.55);pointer-events:none;user-select:none;-webkit-user-select:none;
+    padding:2px 16px max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
   @media (prefers-reduced-motion: reduce){
     .scene-shell[data-boss="phone"] #bossSlot .body-group,
     .scene-shell[data-boss="phone"] #bossSlot .head-group,
@@ -572,6 +579,7 @@
     Same rule as always: the boss's phone call is your best friend — just watch which way she turns.
   </footer>
 </div>
+<div class="versiontag" aria-hidden="true">v1.3 · simple</div>
 
 <script>
 (function(){
@@ -1149,7 +1157,9 @@
     tone(58,.16,"sine",.34,42);
     setTimeout(function(){ tone(52,.14,"sine",.26,40); }, 190);
   }
-  var CRUSH_LINES = ["again… 💋","my heart is racing","don't stop…","she can't see us, right?","mmm… 💗"];
+  /* Crush lines are purely romantic — never a warning about the boss
+     turning or hanging up; the player reads the boss's movement. */
+  var CRUSH_LINES = ["again… 💋","my heart is racing","don't stop…","closer… 💗","mmm… 💗"];
   function clearFunVisuals(){
     $("crushBubble").classList.remove("show");
     $("bonusPop").classList.remove("show");
