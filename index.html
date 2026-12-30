@@ -219,6 +219,23 @@
     .diffseg button .ddesc{font-size:.72rem;}
   }
 
+  /* ---------- Boss picker ---------- */
+  .bossseg button{padding:10px 8px 11px;}
+  .bossseg .bosspreview{
+    display:block;height:88px;margin:0 auto 6px;border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,#d8f2ee,#a9ddd6);
+  }
+  .bossseg .bosspreview svg{display:block;height:100%;width:auto;max-width:100%;margin:0 auto;}
+  /* previews show the calm idle boss: hide the phone/watching parts that
+     the scene CSS only reveals in those states */
+  .bosspreview .boss-phone,.bosspreview .boss-point,
+  .bosspreview .boss-eyes-wide,.bosspreview .boss-eyes-happy,
+  .bosspreview .boss-note,.bosspreview .boss-mouth-talk{opacity:0;}
+  @media (max-width:640px){
+    .bossseg button{padding:8px 5px 9px;}
+    .bossseg .bosspreview{height:72px;}
+  }
+
   /* ---------- Setup ---------- */
   .setup{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
   @media (max-width:640px){.setup{grid-template-columns:1fr;}}
@@ -337,7 +354,7 @@
 <div class="wrap">
   <header>
     <h1>Office Kiss <span class="zh">辦公室偷情</span></h1>
-    <p class="tagline">The classic flash game, remade with love. <b>Every pairing welcome</b> — choose who you are, choose who you kiss, and don't let the boss catch you before 5pm.</p>
+    <p class="tagline">The classic flash game, remade with love. <b>Every pairing welcome</b> — choose who you are, choose who you kiss, choose your boss, and don't get caught before 5pm.</p>
   </header>
 
   <!-- HUD -->
@@ -514,6 +531,10 @@
         </button>
       </div>
     </section>
+    <section class="diffcard" aria-labelledby="bossTitle">
+      <h2 id="bossTitle">Your boss</h2>
+      <div class="diffseg bossseg" id="bossSeg" role="group" aria-label="Choose your boss"></div>
+    </section>
     <div class="setup">
       <section class="pickcard" aria-labelledby="youTitle">
         <h2 id="youTitle"><span class="dot" style="background:#1f8a8c"></span>You</h2>
@@ -585,7 +606,7 @@
     Same rule as always: the boss's phone call is your best friend — just watch which way she turns.
   </footer>
 </div>
-<div class="versiontag" aria-hidden="true">v1.4 · simple</div>
+<div class="versiontag" aria-hidden="true">v1.5 · simple</div>
 <p class="disclaimer">Unofficial fan-made tribute. Original code, art and music; not affiliated with or endorsed by any existing game or website. 非官方粉絲致敬作品，程式、圖畫及音樂均為原創，與任何既有遊戲或網站無關。</p>
 
 <script>
@@ -608,6 +629,13 @@
     you:   {gender:"woman", skin:0, outfit:"#1f8a8c", outfitDark:"#166b6d", hair:"#3b2a20"},
     crush: {gender:"woman", skin:1, outfit:"#e85d75", outfitDark:"#c2435a", hair:"#7a3b1e"}
   };
+  /* Boss look only — every style behaves identically in play. */
+  var BOSS_STYLES = [
+    {id:"classic", label:"Classic Boss",   desc:"Grey bun · the original"},
+    {id:"boom",    label:"Boom Hair Boss", desc:"Big round puff · maximum volume"},
+    {id:"long",    label:"Long Hair Boss", desc:"Flowing locks · dramatic turn"}
+  ];
+  var bossStyle = "classic";
 
   function hairBack(g, hair){
     if(g==="woman") return '<path d="M56 66 C40 130 44 205 62 240 L158 240 C176 205 180 130 164 66 C148 26 72 26 56 66Z" fill="'+hair+'"/>';
@@ -661,10 +689,44 @@
       + '<g class="mouth-kiss"><ellipse cx="128" cy="143" rx="8" ry="9" fill="#e2607a"/><ellipse cx="128" cy="143" rx="3.5" ry="4.5" fill="#a83a52"/></g>'
       + '</g></g></g></g>';
   }
-  function bossInner(){
-    var skin = SKINS[1], hair = "#9a93a8";
+  /* Hair behind the face, inside the head group so it nods and turns
+     with her. Boom/long hair hide the ears; the classic bun sits above. */
+  function bossHairBack(style){
+    if(style === "boom"){
+      var puff = "#2e2126";
+      return '<g fill="'+puff+'">'
+        + '<circle cx="110" cy="82" r="74"/>'
+        + '<circle cx="110" cy="21" r="19"/><circle cx="65" cy="37" r="20"/><circle cx="155" cy="37" r="20"/>'
+        + '<circle cx="47" cy="82" r="20"/><circle cx="173" cy="82" r="20"/>'
+        + '<circle cx="65" cy="127" r="20"/><circle cx="155" cy="127" r="20"/>'
+        + '<circle cx="82" cy="140" r="18"/><circle cx="138" cy="140" r="18"/></g>'
+        + '<path d="M62 54 Q76 36 96 29 M140 31 Q158 41 166 60" stroke="#6b4a5a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>';
+    }
+    if(style === "long"){
+      var locks = "#4a3428";
+      return '<path d="M58 62 C40 130 44 215 62 262 L94 262 C79 205 74 140 81 88 C73 70 66 62 58 62Z" fill="'+locks+'"/>'
+        + '<path d="M162 62 C180 130 176 215 158 262 L126 262 C141 205 146 140 139 88 C147 70 154 62 162 62Z" fill="'+locks+'"/>'
+        + '<path d="M66 110 C60 165 64 215 74 248 M154 110 C160 165 156 215 146 248" stroke="#6e4a2f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>';
+    }
+    return "";
+  }
+  function bossHairTop(style){
+    if(style === "boom"){
+      return '<g fill="#2e2126">'
+        + '<circle cx="68" cy="58" r="16"/><circle cx="90" cy="50" r="17"/><circle cx="112" cy="48" r="17"/>'
+        + '<circle cx="134" cy="50" r="17"/><circle cx="152" cy="58" r="16"/></g>';
+    }
+    if(style === "long"){
+      return '<path d="M56 104 C48 42 80 24 110 24 C140 24 172 42 164 104 C158 68 140 54 112 52 C84 54 64 68 56 104Z" fill="#4a3428"/>'
+        + '<path d="M110 26 C104 38 104 46 108 54" stroke="#6e4a2f" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    }
+    return '<path d="M56 100 C50 44 80 28 110 28 C140 28 170 44 164 100 C156 66 138 54 110 54 C82 54 64 66 56 100Z" fill="#9a93a8"/>';
+  }
+  function bossInner(style){
+    style = style || bossStyle;
+    var skin = SKINS[1];
     return '<g class="char"><g class="body-group"><g class="bob">'
-      + '<circle cx="110" cy="34" r="20" fill="'+hair+'"/>'
+      + (style === "classic" ? '<circle cx="110" cy="34" r="20" fill="#9a93a8"/>' : '')
       + '<g class="boss-free-arm"><path d="M54 222 C34 252 38 274 56 280 L82 280 C68 256 66 238 74 218Z" fill="#46306e"/><circle cx="60" cy="276" r="12" fill="'+skin.base+'"/></g>'
       + '<path d="M42 280 C42 216 68 194 110 194 C152 194 178 216 178 280Z" fill="#5b4390"/>'
       + '<path d="M86 194 L110 244 L134 194 C123 188 97 188 86 194Z" fill="#ffffff"/>'
@@ -674,9 +736,12 @@
       + '<circle cx="204" cy="170" r="13" fill="'+skin.base+'"/><rect x="200" y="140" width="9" height="24" rx="4.5" fill="'+skin.base+'"/></g>'
       + '<g class="head-group"><g class="boss-head-turn">'
       + '<rect x="96" y="156" width="28" height="46" rx="11" fill="'+skin.shadow+'"/>'
-      + '<circle cx="57" cy="112" r="11" fill="'+skin.base+'"/><circle cx="163" cy="112" r="11" fill="'+skin.base+'"/>'
+      + (style === "classic"
+          ? '<circle cx="57" cy="112" r="11" fill="'+skin.base+'"/><circle cx="163" cy="112" r="11" fill="'+skin.base+'"/>'
+          : '')
+      + bossHairBack(style)
       + '<ellipse cx="110" cy="106" rx="53" ry="59" fill="'+skin.base+'"/>'
-      + '<path d="M56 100 C50 44 80 28 110 28 C140 28 170 44 164 100 C156 66 138 54 110 54 C82 54 64 66 56 100Z" fill="'+hair+'"/>'
+      + bossHairTop(style)
       + '<path d="M74 92 Q88 84 102 91 M118 91 Q132 84 146 92" stroke="#4a3428" stroke-width="5" fill="none" stroke-linecap="round"/>'
       + '<g class="boss-eyes-normal"><circle cx="88" cy="108" r="5.5" fill="#2b1b2e"/><circle cx="132" cy="108" r="5.5" fill="#2b1b2e"/></g>'
       + '<g class="boss-eyes-happy"><path d="M77 110 Q88 100 99 110 M121 110 Q132 100 143 110" stroke="#2b1b2e" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>'
@@ -704,7 +769,7 @@
     return '<g'+t+'><svg '+pos+' width="'+w+'" height="'+h+'" viewBox="0 0 220 280">'+inner+'</svg></g>';
   }
   function renderCharacters(){
-    $("bossSlot").innerHTML  = nested(bossInner(), 96, 104, 196, false);
+    $("bossSlot").innerHTML  = nested(bossInner(bossStyle), 96, 104, 196, false);
     $("youSlot").innerHTML   = nested(charInner(state.you), 536, 104, 196, false);
     $("crushSlot").innerHTML = nested(charInner(state.crush), 688, 104, 196, true);
     $("youPreview").innerHTML   = '<svg viewBox="0 0 220 280">'+charInner(state.you)+'</svg>';
@@ -735,6 +800,27 @@
         if(who === "crush"){ updateMusicTag(); startMusic(); }
       });
       sWrap.appendChild(b);
+    });
+  }
+  function buildBossPicker(){
+    var wrap = $("bossSeg");
+    wrap.innerHTML = "";
+    BOSS_STYLES.forEach(function(s, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", bossStyle === s.id ? "true" : "false");
+      b.setAttribute("aria-label", s.label);
+      b.innerHTML = '<span class="bosspreview" aria-hidden="true">'
+        + '<svg viewBox="14 0 192 212">' + bossInner(s.id) + '</svg></span>'
+        + '<span class="dname">' + s.label + '</span>'
+        + '<span class="ddesc">' + s.desc + '</span>';
+      b.addEventListener("click", function(){
+        bossStyle = s.id;
+        buildBossPicker();
+        renderCharacters();   /* live preview in the office scene above */
+        pop(480 + i*90);
+      });
+      wrap.appendChild(b);
     });
   }
   $("shuffleBtn").addEventListener("click", function(){
@@ -1218,7 +1304,7 @@
     if(!force && now - lastSnapshotAt < 10000) return;
     lastSnapshotAt = now;
     var remain = Math.max(0, game.bossUntil - game.t);
-    var s = "g=1&d=" + difficulty +
+    var s = "g=1&d=" + difficulty + "&bossStyle=" + bossStyle +
       "&you=" + state.you.gender + "," + state.you.skin +
       "&crush=" + state.crush.gender + "," + state.crush.skin +
       "&t=" + game.t.toFixed(2) + "&score=" + Math.floor(game.score) +
@@ -1264,7 +1350,11 @@
     var you = person("you", state.you), crush = person("crush", state.crush);
     state.you.gender = you.gender; state.you.skin = you.skin;
     state.crush.gender = crush.gender; state.crush.skin = crush.skin;
-    buildPickers("you"); buildPickers("crush");
+    var bs = p.get("bossStyle");
+    for(var bi = 0; bi < BOSS_STYLES.length; bi++){
+      if(BOSS_STYLES[bi].id === bs) bossStyle = bs;
+    }
+    buildPickers("you"); buildPickers("crush"); buildBossPicker();
     renderCharacters(); updateMusicTag();
     soundOn = p.get("sound") !== "0";
     $("soundBtn").textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
@@ -1932,6 +2022,7 @@
   applyDifficulty("normal");
   buildPickers("you");
   buildPickers("crush");
+  buildBossPicker();
   renderCharacters();
   updateMusicTag();
   game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true,mood:35,feverUntil:0};
