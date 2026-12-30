@@ -89,18 +89,31 @@
   }
   /* the big heart between the couple: grows the longer you hold */
   #bigHeart{
-    position:absolute;left:73.5%;top:17%;z-index:3;pointer-events:none;line-height:1;
+    position:absolute;left:73.5%;top:21%;z-index:3;pointer-events:none;line-height:1;
     font-size:56px;color:#ff3d6e;text-shadow:0 4px 18px rgba(190,30,80,.55),0 0 34px rgba(255,93,132,.65);
     opacity:0;transform:translate(-50%,-50%) scale(.6);
     transition:opacity .16s ease;will-change:transform,opacity;
   }
   #bigHeart.show{opacity:1;}
   #riskTag{
-    position:absolute;right:3%;top:4%;background:var(--red);color:#fff;font-family:"Fredoka",sans-serif;
+    position:absolute;right:3%;top:3%;z-index:4;background:var(--red);color:#fff;font-family:"Fredoka",sans-serif;
     font-weight:700;padding:.3em .8em;border-radius:99px;font-size:clamp(.75rem,2.6vw,1rem);
-    opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s;pointer-events:none;box-shadow:0 6px 16px rgba(160,20,20,.4);
+    opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s;pointer-events:none;
+    box-shadow:0 6px 16px rgba(160,20,20,.4),0 0 0 2.5px #fff;
   }
   #riskTag.show{opacity:1;transform:scale(1);}
+  /* on-screen instruction: the whole scene is the kiss control */
+  body.playing .scene-shell{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;}
+  #tapHint{
+    position:absolute;left:50%;bottom:3.5%;z-index:4;transform:translateX(-50%);pointer-events:none;
+    background:rgba(43,27,77,.82);color:#fff;font-family:"Fredoka",sans-serif;font-weight:600;
+    font-size:clamp(.8rem,2.8vw,1.05rem);padding:.42em 1em;border-radius:99px;white-space:nowrap;
+    box-shadow:0 6px 16px rgba(30,10,60,.35);opacity:0;transition:opacity .18s;
+  }
+  body.playing #tapHint{opacity:1;}
+  .scene-shell.kissing #tapHint,
+  .scene-shell.game-over #tapHint,
+  .scene-shell.paused #tapHint{opacity:0;}
 
   /* character animation states */
   .char .head-group{transform-box:fill-box;transform-origin:50% 88%;transition:transform .22s ease;}
@@ -248,17 +261,14 @@
   #playbar{display:none;margin-top:16px;}
   body.playing #playbar{display:block;}
   body.playing #setupArea{display:none;}
-  .kissbtn{
-    width:100%;border:0;cursor:pointer;border-radius:26px;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;
-    font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(1.5rem,5.5vw,2.1rem);
-    padding:22px 16px;min-height:84px;
-    background:linear-gradient(180deg,#ff7d97,var(--coral-dark));
-    box-shadow:0 12px 0 #8f2c40,0 20px 34px rgba(0,0,0,.4);
-    transition:transform .07s,box-shadow .07s,background .15s;
+  .tapbar{
+    text-align:center;color:#fff;font-family:"Fredoka",sans-serif;font-weight:600;
+    font-size:clamp(1.05rem,3.6vw,1.3rem);line-height:1.25;
+    background:rgba(255,250,242,.14);border:1.5px solid rgba(255,250,242,.35);
+    border-radius:18px;padding:12px 16px;touch-action:none;user-select:none;-webkit-user-select:none;
   }
-  .kissbtn small{display:block;font-family:"Nunito",sans-serif;font-weight:900;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-top:2px;}
-  .kissbtn.holding{transform:translateY(9px);box-shadow:0 3px 0 #8f2c40,0 10px 20px rgba(0,0,0,.4);background:linear-gradient(180deg,#ff9db1,#e85d75);}
-  .playrow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+  .tapbar small{display:block;font-family:"Nunito",sans-serif;font-weight:800;font-size:.85rem;color:#e6ddf5;margin-top:3px;}
+  .playrow{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
   .playrow .ghostbtn{min-height:48px;padding:10px 22px;font-size:.98rem;}
 
   /* ---------- Result ---------- */
@@ -426,6 +436,7 @@
     <div id="alertMark" aria-hidden="true">!</div>
     <div id="riskTag" aria-hidden="true">RISKY KISS!</div>
     <div id="bigHeart" aria-hidden="true">♥</div>
+    <div id="tapHint" aria-hidden="true">💋 Press &amp; hold the screen to kiss</div>
     <div id="hearts" aria-hidden="true"></div>
 
     <div id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -492,7 +503,7 @@
     </div>
 
     <div class="howto">
-      <div class="step"><b>1 · Hold to kiss</b>Press and hold the kiss button (or hold Space). The longer you hold without letting go, the bigger your combo multiplier — and the bigger the hearts grow.</div>
+      <div class="step"><b>1 · Hold to kiss</b>Press and hold anywhere on the office screen (or hold Space) to kiss; let go to look innocent. The longer you hold without letting go, the bigger your combo multiplier — and the bigger the hearts grow.</div>
       <div class="step" id="howtoBoss"><b>2 · Watch her turn</b>On the phone she faces left — that's your safe window. Every time she <b>turns right</b> toward you, there's a <b>1-in-3 chance</b> she's finishing the call. Let go, or gamble she'll turn back. Fill the suspicion meter and you're caught.</div>
       <div class="step"><b>3 · Beat 2,500 by 5pm</b>Like the classic: score 2,500+ before the workday ends to unlock the special ending.</div>
     </div>
@@ -505,7 +516,7 @@
 
   <!-- Play controls -->
   <div id="playbar">
-    <button class="kissbtn" id="kissBtn">💋 Hold to kiss<small id="kissHint">Release when she turns right — 1 in 3 she hangs up</small></button>
+    <div class="tapbar" id="tapBar">💋 Press &amp; hold the screen to kiss<small id="kissHint">Release when she turns right — 1 in 3 she hangs up</small></div>
     <div class="playrow">
       <button class="ghostbtn" id="pauseBtn">⏸ Pause</button>
       <button class="ghostbtn" id="restartBtn">↺ Restart day</button>
@@ -1028,6 +1039,8 @@
     document.body.classList.add("playing");
     $("result").classList.remove("show");
     scene.classList.remove("kissing");
+    scene.classList.remove("game-over");
+    scene.classList.remove("paused");
     updateBigHeart();
     $("pauseBtn").textContent = "⏸ Pause";
     setBoss("phone");
@@ -1039,10 +1052,10 @@
   }
 
   function endGame(caught){
-    game.over = true; game.holding = false;
+    game.over = true; game.holding = false; game.pointerId = null;
     updateBigHeart();
     scene.classList.remove("kissing");
-    $("kissBtn").classList.remove("holding");
+    scene.classList.add("game-over");
     riskTag.classList.remove("show");
     var score = Math.floor(game.score);
     var title, text;
@@ -1222,16 +1235,19 @@
     if(e) e.preventDefault();
     ensureAudio();
     game.holding = true; game.holdTime = 0; game.pressStart = game.t;
+    game.pointerId = (e && e.pointerId !== undefined) ? e.pointerId : null;
     game.pressStartMs = performance.now();
     game.heartTimer = 0; game.kissTimer = 0;
     scene.classList.add("kissing");
-    $("kissBtn").classList.add("holding");
     updateBigHeart();
     /* pressing to kiss while she is already watching: discovered */
     if(diff().instant && game.boss === "watch") endGame(true);
   }
-  function pressEnd(){
+  function pressEnd(e){
     if(!game || !game.holding) return;
+    /* only the finger (or key) that started the kiss can end it */
+    if(e && e.pointerId !== undefined && game.pointerId !== null && e.pointerId !== game.pointerId) return;
+    game.pointerId = null;
     var elapsed = (performance.now() - (game.pressStartMs || performance.now())) / 1000;
     if(Math.max(game.holdTime, elapsed) > .15) game.kisses++;
     /* a quick tap still counts as a peck, even between animation frames */
@@ -1247,17 +1263,17 @@
     }
     game.holding = false;
     scene.classList.remove("kissing");
-    $("kissBtn").classList.remove("holding");
     riskTag.classList.remove("show");
     updateBigHeart();
   }
-  var kissBtn = $("kissBtn");
-  kissBtn.addEventListener("pointerdown", function(e){ kissBtn.setPointerCapture(e.pointerId); pressStart(e); });
-  kissBtn.addEventListener("pointerup", pressEnd);
-  kissBtn.addEventListener("pointercancel", pressEnd);
-  kissBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  /* No kiss button: pressing anywhere on the office screen kisses.
+     The slim instruction bar below the scene works as screen too. */
   scene.addEventListener("pointerdown", function(e){
     if(document.body.classList.contains("playing") && !e.target.closest("#result")) pressStart(e);
+  });
+  $("tapBar").addEventListener("pointerdown", function(e){ pressStart(e); });
+  scene.addEventListener("contextmenu", function(e){
+    if(document.body.classList.contains("playing")) e.preventDefault();
   });
   window.addEventListener("pointerup", pressEnd);
   window.addEventListener("pointercancel", pressEnd);
@@ -1268,12 +1284,13 @@
     if(e.code === "KeyP" && game && !game.over) togglePause();
   });
   window.addEventListener("keyup", function(e){
-    if(e.code === "Space") pressEnd();
+    if(e.code === "Space" && game && game.pointerId === null) pressEnd();
   });
 
   function togglePause(){
     if(!game || game.over) return;
     game.paused = !game.paused;
+    scene.classList.toggle("paused", game.paused);
     if(game.paused){ pressEnd(); stopMusic(); }
     else if(music.wanted) startMusic();
     $("pauseBtn").textContent = game.paused ? "▶ Resume" : "⏸ Pause";
@@ -1289,6 +1306,8 @@
     document.body.classList.remove("playing");
     $("result").classList.remove("show");
     scene.classList.remove("kissing");
+    scene.classList.remove("game-over");
+    scene.classList.remove("paused");
     scene.setAttribute("data-boss","idle");
     scene.setAttribute("data-facing","left");
     bubble.className = ""; hideAlert(); riskTag.classList.remove("show");
