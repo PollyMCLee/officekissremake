@@ -6,6 +6,8 @@ Choose your gender and skin style, choose your crush's gender and skin style —
 
 Background music follows your crush's skin style: hip-hop with heavy bass, a Chinese pop ballad, or an English pop song — original loops generated live in the browser.
 
+Difficulty: Easy shows the boss suspicion bar; Normal hides it and one discovery ends the day; Difficult hides it, one discovery ends the day, and she finishes her call on 1-in-2 right turns instead of 1-in-3. The heart above the couple grows the longer you hold a kiss continuously.
+
 ## Play
 
 Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `(root)`) and share the Pages link.
