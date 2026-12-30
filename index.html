@@ -10,7 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  button { min-height: 2.25rem; }
+  button { min-height: 2.25rem; touch-action: manipulation; }
+  .scene-shell.paused *{animation-play-state:paused !important;}
+  .scene-shell.paused ~ #playbar #pauseBtn{background:var(--coral-dark);border-color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.35);}
   body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
   * { box-sizing: border-box; }
   :root{
@@ -1120,7 +1122,7 @@
   function saveSnapshot(force){
     if(!game || game.over || !document.body.classList.contains("playing")) return;
     var now = performance.now();
-    if(!force && now - lastSnapshotAt < 2000) return;
+    if(!force && now - lastSnapshotAt < 5000) return;
     lastSnapshotAt = now;
     var remain = Math.max(0, game.bossUntil - game.t);
     var s = "g=1&d=" + difficulty +
@@ -1131,7 +1133,8 @@
       "&face=" + game.facing + "&until=" + remain.toFixed(2) +
       "&will=" + (game.willFinish ? 1 : 0) + "&k=" + game.kisses +
       "&long=" + game.longest.toFixed(2) + "&hint=" + (tapHintDone ? 1 : 0) +
-      "&sound=" + (soundOn ? 1 : 0);
+      "&sound=" + (soundOn ? 1 : 0) +
+      "&paused=" + (game.paused ? 1 : 0) + "&at=" + Date.now();
     if(s === lastSnapshotStr) return;
     lastSnapshotStr = s;
     try{ history.replaceState(null, "", "#" + s); }catch(e){}
@@ -1175,6 +1178,14 @@
     if(tapHintDone) $("tapHint").classList.remove("show");
     var boss = p.get("boss");
     if(boss !== "phone" && boss !== "warn" && boss !== "watch") boss = "phone";
+    /* A snapshot written seconds ago with the game running means the
+       in-app browser just killed/reloaded the page mid-play (the
+       "it stop here" report): pick the day straight back up instead of
+       landing frozen on a Resume button. A deliberately paused day, or
+       one from a while ago, still waits for a tap. */
+    var savedAt = parseFloat(p.get("at"));
+    var freshReload = savedAt > 0 && p.get("paused") !== "1" &&
+      (Date.now() - savedAt) >= 0 && (Date.now() - savedAt) < 25000;
     game = {
       t: t, progress: t / DAY_SECONDS, score: num("score", 0, 1e7),
       suspicion: num("sus", 0, 100), holding: false, holdTime: 0,
@@ -1182,14 +1193,15 @@
       boss: boss, bossUntil: t + num("until", .25, 4),
       facing: p.get("face") === "right" ? "right" : "left",
       willFinish: p.get("will") === "1",
-      paused: true, over: false, heartTimer: 0, kissTimer: 0,
-      pressStart: 0, pointerId: null
+      paused: !freshReload, over: false, heartTimer: 0, kissTimer: 0,
+      pressStart: 0, pointerId: null,
+      graceUntil: freshReload ? t + 3 : 0
     };
     document.body.classList.add("playing");
     scene.classList.remove("kissing"); scene.classList.remove("game-over");
-    scene.classList.add("paused");
+    scene.classList.toggle("paused", !freshReload);
     $("result").classList.remove("show");
-    $("pauseBtn").textContent = "▶ Resume";
+    $("pauseBtn").textContent = freshReload ? "⏸ Pause" : "▶ Resume";
     scene.setAttribute("data-boss", boss);
     scene.setAttribute("data-facing", game.facing);
     if(boss === "warn"){
@@ -1206,12 +1218,28 @@
       hideAlert();
     }
     pausedBubble = {text: bubble.textContent, cls: bubble.className};
-    bubble.textContent = "↩️ Welcome back — tap Resume to keep playing.";
+    bubble.textContent = freshReload
+      ? "↩️ Welcome back — keep playing!"
+      : "↩️ Welcome back — tap Resume (or the screen) to keep playing.";
     bubble.className = "show";
-    music.wanted = true;   /* restarts on the Resume tap (a user gesture) */
+    music.wanted = true;   /* restarts on the next tap (a user gesture) */
+    resumeGracePending = !freshReload;
+    autoPaused = false;
     riskShown = false; riskTag.classList.remove("show");
     updateBigHeart(); updateHud();
     lastSnapshotStr = hash;
+    if(freshReload){
+      ensureLoop();
+      var restoredGame = game;
+      setTimeout(function(){
+        if(game === restoredGame && !game.paused && !game.over && pausedBubble &&
+           bubble.textContent.indexOf("Welcome back") >= 0){
+          bubble.textContent = pausedBubble.text;
+          bubble.className = pausedBubble.cls;
+          pausedBubble = null;
+        }
+      }, 2600);
+    }
     return true;
   }
 
@@ -1221,10 +1249,12 @@
     game = {
       t:0, progress:0, score:0, suspicion:0, holding:false, holdTime:0,
       kisses:0, longest:0, boss:"idle", bossUntil:0, facing:"left", willFinish:false,
-      paused:false, over:false, heartTimer:0, kissTimer:0, pressStart:0
+      paused:false, over:false, heartTimer:0, kissTimer:0, pressStart:0,
+      graceUntil:0, pointerId:null
     };
     clearHeartEffects();
     riskShown = false; pausedBubble = null;
+    autoPaused = false; resumeGracePending = false;
     stopMusic(); startMusic();   /* fresh interval + step on every restart */
     document.body.classList.add("playing");
     showTapHintOnce();
@@ -1245,6 +1275,7 @@
 
   function endGame(caught){
     game.over = true; game.holding = false; game.pointerId = null;
+    autoPaused = false; resumeGracePending = false;
     stopMusic(); clearSnapshot(); riskShown = false;
     hideTapHintForever();
     updateBigHeart();
@@ -1451,6 +1482,15 @@
     game.t += dt;
     game.progress = Math.min(1, game.t / DAY_SECONDS);
 
+    /* Grace after a reload/interruption: she cannot punish you for a
+       state you did not choose to resume into, and when it ends she
+       goes back to her call instead of still staring at you. */
+    if(game.graceUntil && game.t >= game.graceUntil){
+      game.graceUntil = 0;
+      if(game.boss !== "phone" || game.facing !== "left") setBoss("phone");
+    }
+    var inGrace = !!(game.graceUntil && game.t < game.graceUntil);
+
     /* boss state machine: left chat -> turn right (1/3 she finishes) -> … */
     if(game.t >= game.bossUntil){
       if(game.boss === "phone" && game.facing === "left") bossTurnRight();
@@ -1461,7 +1501,7 @@
 
     /* Normal / Difficult: no suspicion bar — the moment she is watching
        while you are kissing, she discovers you and the day is over. */
-    if(diff().instant && game.boss === "watch" && game.holding){
+    if(diff().instant && game.boss === "watch" && game.holding && !inGrace){
       endGame(true); return;
     }
 
@@ -1471,8 +1511,8 @@
       game.longest = Math.max(game.longest, game.holdTime);
       var mult = 1 + Math.min(1.5, game.holdTime*.5);
       var rate = 55 * mult;
-      if(game.boss === "watch") rate *= 1.5;
-      if(!diff().instant){
+      if(game.boss === "watch" && !inGrace) rate *= 1.5;
+      if(!diff().instant && !inGrace){
         if(game.boss === "watch") game.suspicion += 65*dt;
         else if(game.boss === "warn") game.suspicion += 25*dt;
         else if(game.boss === "phone" && game.facing === "right") game.suspicion += 7*dt;
@@ -1488,7 +1528,7 @@
     if(!game.holding || (game.boss === "phone" && game.facing === "left")){
       game.suspicion = Math.max(0, game.suspicion - 20*dt);
     }
-    var risk = !!(game.holding &&
+    var risk = !!(game.holding && !inGrace &&
       (game.boss === "watch" || (game.boss === "phone" && game.facing === "right")));
     if(risk !== riskShown){
       riskShown = risk;
@@ -1506,6 +1546,7 @@
     if(!game || game.over || game.paused || game.holding) return;
     if(e) e.preventDefault();
     ensureAudio();
+    if(music.wanted){ try{ startMusic(); }catch(err){} }
     hideTapHintForever();   /* first press dismisses the hint for good */
     game.holding = true; game.holdTime = 0; game.pressStart = game.t;
     game.pointerId = (e && e.pointerId !== undefined) ? e.pointerId : null;
@@ -1514,7 +1555,8 @@
     scene.classList.add("kissing");
     updateBigHeart();
     /* pressing to kiss while she is already watching: discovered */
-    if(diff().instant && game.boss === "watch") endGame(true);
+    if(diff().instant && game.boss === "watch" &&
+       !(game.graceUntil && game.t < game.graceUntil)) endGame(true);
   }
   function pressEnd(e){
     if(!game || !game.holding) return;
@@ -1526,7 +1568,7 @@
     /* a quick tap still counts as a peck, even between animation frames */
     if(elapsed < .25 && !game.over){
       game.score += 8;
-      if(!diff().instant){
+      if(!diff().instant && !(game.graceUntil && game.t < game.graceUntil)){
         if(game.boss === "watch") game.suspicion += 6;
         else if(game.boss === "warn") game.suspicion += 2;
         else if(game.boss === "phone" && game.facing === "right") game.suspicion += 1;
@@ -1546,6 +1588,13 @@
     if(!document.body.classList.contains("playing")) return;
     if(e.target.closest("#result")) return;
     e.preventDefault();
+    /* Paused/restored: a tap on the screen resumes the day. It must
+       not also start a kiss — the boss may be watching. */
+    if(game && game.paused && !game.over &&
+       !$("instructions").classList.contains("show")){
+      resumeGame();
+      return;
+    }
     pressStart(e);
   });
   /* iOS gesture locking while playing: a hold that drifts must not turn
@@ -1568,7 +1617,10 @@
   window.addEventListener("pointercancel", pressEnd);
   window.addEventListener("keydown", function(e){
     if(e.code === "Space" && !e.repeat && document.body.classList.contains("playing")){
-      e.preventDefault(); pressStart(e);
+      e.preventDefault();
+      if(game && game.paused && !game.over &&
+         !$("instructions").classList.contains("show")) resumeGame();
+      else pressStart(e);
     }
     if(e.code === "KeyP" && game && !game.over) togglePause();
   });
@@ -1577,46 +1629,86 @@
   });
 
   var pausedBubble = null;
+  var autoPaused = false;        /* paused by the page being hidden */
+  var resumeGracePending = false;/* next resume gets a grace period */
+  function pauseGame(auto){
+    if(!game || game.over || game.paused) return;
+    game.paused = true;
+    autoPaused = !!auto;
+    scene.classList.add("paused");
+    $("pauseBtn").textContent = "▶ Resume";
+    pressEnd();
+    try{ stopMusic(); }catch(e){}
+    pausedBubble = {text: bubble.textContent, cls: bubble.className};
+    bubble.textContent = "⏸ Paused — tap Resume (or the screen).";
+    bubble.className = "show";
+    saveSnapshot(true);
+  }
+  function resumeGame(){
+    if(!game || game.over || !game.paused) return;
+    game.paused = false;
+    autoPaused = false;
+    scene.classList.remove("paused");
+    $("pauseBtn").textContent = "⏸ Pause";
+    if(resumeGracePending){
+      game.graceUntil = game.t + 3;
+      resumeGracePending = false;
+    }
+    if(pausedBubble){
+      bubble.textContent = pausedBubble.text;
+      bubble.className = pausedBubble.cls;
+      pausedBubble = null;
+    }
+    /* Restart the clock FIRST: if audio is in a bad state after an
+       interruption it must never be able to strand a resumed day. */
+    ensureLoop();
+    updateHud();
+    try{
+      ensureAudio();
+      if(music.wanted) startMusic();
+    }catch(e){}
+  }
   function togglePause(){
     if(!game || game.over) return;
-    game.paused = !game.paused;
-    scene.classList.toggle("paused", game.paused);
-    if(game.paused){
-      pressEnd(); stopMusic();
-      pausedBubble = {text: bubble.textContent, cls: bubble.className};
-      bubble.textContent = "⏸ Paused — coffee break.";
-      bubble.className = "show";
-      saveSnapshot(true);
-    } else {
-      ensureAudio();
-      if(pausedBubble){
-        bubble.textContent = pausedBubble.text;
-        bubble.className = pausedBubble.cls;
-        pausedBubble = null;
-      }
-      if(music.wanted) startMusic();
-      ensureLoop();
-    }
-    $("pauseBtn").textContent = game.paused ? "▶ Resume" : "⏸ Pause";
+    if(game.paused) resumeGame(); else pauseGame(false);
   }
-  /* Leaving the tab/app mid-game: stop the music interval, snapshot the
-     day, and auto-pause so nothing accumulates (or catches you) while
-     the page is hidden — and so a kill/reload restores where you were. */
+  /* Leaving the tab/app mid-game: snapshot and auto-pause so nothing
+     accumulates (or catches you) while hidden. Coming back resumes an
+     automatic pause by itself — in-app browsers fire spurious
+     hidden/visible flickers, and those must not stop the day. A pause
+     the player chose stays paused. */
   document.addEventListener("visibilitychange", function(){
     if(document.hidden){
       saveSnapshot(true);
-      stopMusic();
+      try{ stopMusic(); }catch(e){}
       if(game && document.body.classList.contains("playing") &&
-         !game.over && !game.paused) togglePause();
+         !game.over && !game.paused) pauseGame(true);
+    } else if(autoPaused && game && game.paused && !game.over &&
+        document.body.classList.contains("playing")){
+      resumeGracePending = true;
+      resumeGame();
     } else if(music.wanted &&
         (!document.body.classList.contains("playing") ||
          (game && !game.paused && !game.over))){
-      startMusic();
+      try{ startMusic(); }catch(e){}
+      if(game && !game.paused && !game.over) ensureLoop();
     }
   });
   window.addEventListener("pagehide", function(){
     saveSnapshot(true);
-    stopMusic();
+    try{ stopMusic(); }catch(e){}
+  });
+  /* Restored from the back/forward cache (common in in-app browsers):
+     pick an automatically paused day back up, and make sure the loop
+     is actually running. */
+  window.addEventListener("pageshow", function(){
+    if(!game || game.over || !document.body.classList.contains("playing")) return;
+    if(autoPaused && game.paused){
+      resumeGracePending = true;
+      resumeGame();
+    } else if(!game.paused){
+      ensureLoop();
+    }
   });
   $("pauseBtn").addEventListener("click", togglePause);
 
@@ -1660,6 +1752,7 @@
     raf = null; lastTs = null;
     stopMusic(); clearSnapshot(); clearHeartEffects();
     riskShown = false; pausedBubble = null;
+    autoPaused = false; resumeGracePending = false;
     closeInstructions(true);
     document.body.classList.remove("playing");
     $("result").classList.remove("show");
