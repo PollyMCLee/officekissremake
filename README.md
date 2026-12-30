@@ -8,7 +8,7 @@ Background music follows your crush's skin style: hip-hop with heavy bass, a Chi
 
 Difficulty: Easy shows the boss suspicion bar; Normal (the default) hides it and one discovery ends the day; Difficult hides it, one discovery ends the day, and she finishes her call on 1-in-2 right turns instead of 1-in-3. The heart behind the couple grows the longer you hold a kiss continuously.
 
-Fun upgrades: Perfect Release +100 for letting go during her hang-up warning, Near Miss +75 for kissing through her right turn and surviving, random office events (coworker, delivery, boss coffee, meeting invite, CCTV), and Fever mode after a long hold with double score, crush dialogue, and a mood meter that flavours the ending.
+Fun upgrades: Perfect Release +100 for letting go during her hang-up warning, Near Miss +75 for kissing through her right turn and surviving, and Fever mode after a long hold with double score, occasional crush dialogue, and a mood meter that flavours the ending.
 
 ## Play
 
