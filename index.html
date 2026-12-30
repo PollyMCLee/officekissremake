@@ -21,6 +21,10 @@
   @media (prefers-color-scheme: dark){
     :root{ --bg:#180f30; --bg2:#0d2a33; --panel:#fff6ea; }
   }
+  /* Boss style accent: look, talk and UI colour only — never difficulty */
+  :root{ --boss-accent:#5b4390; --boss-soft:#efe9fa; }
+  body[data-boss-style="boom"]{ --boss-accent:#b03060; --boss-soft:#ffe0ec; }
+  body[data-boss-style="long"]{ --boss-accent:#1f7a5c; --boss-soft:#e2f2ea; }
   html,body{margin:0;padding:0;overscroll-behavior:none;}
   body{
     font-family:var(--font); color:#fff; min-height:100vh;
@@ -48,25 +52,26 @@
   .suscard{flex:1 1 180px;min-width:170px;}
   body[data-difficulty="normal"] .suscard,
   body[data-difficulty="difficult"] .suscard{display:none;}
+  #susCard .label{color:var(--boss-accent);}
   .susbar{height:12px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:6px;}
   .susfill{height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:#3fae5a;border-radius:99px;transition:background .2s;}
   .iconbtn{background:rgba(255,250,242,.96);color:var(--ink);border:0;border-radius:16px;padding:8px 14px;font-family:var(--font);font-weight:600;font-size:1rem;cursor:pointer;box-shadow:0 3px 8px rgba(10,4,30,.25);}
   .iconbtn:active{transform:translateY(1px);}
 
   /* ---------- Scene ---------- */
-  .scene-shell{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:4px solid rgba(255,250,242,.9);background:#bfe8e2;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}
+  .scene-shell{position:relative;border-radius:24px;overflow:hidden;box-shadow:0 0 0 3px var(--boss-accent),var(--shadow);border:4px solid rgba(255,250,242,.9);background:#bfe8e2;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}
   .scene-shell svg.scene{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;}
   #bubble{
     position:absolute;z-index:5;left:1.5%;top:1.5%;max-width:29%;background:#fff;color:var(--ink);
     font-weight:900;font-size:clamp(.62rem,2.1vw,.95rem);line-height:1.2;
-    padding:.45em .65em;border-radius:14px;box-shadow:0 3px 8px rgba(30,10,60,.2);
+    padding:.45em .65em;border-radius:14px;border:2.5px solid var(--boss-accent);box-shadow:0 3px 8px rgba(30,10,60,.2);
     opacity:0;transform:translateY(6px) scale(.96);transition:opacity .18s,transform .18s;pointer-events:none;
   }
   #bubble.show{opacity:1;transform:none;}
   #bubble::after{content:"";position:absolute;left:34px;bottom:-9px;border:10px solid transparent;border-top-color:#fff;border-bottom:0;}
-  #bubble.danger{background:#ffe1e1;color:#8f1d1d;}
+  #bubble.danger{background:#ffe1e1;color:#8f1d1d;border-color:#e23b3b;}
   #bubble.danger::after{border-top-color:#ffe1e1;}
-  #bubble.turn{background:#fff0cf;color:#7a4d00;}
+  #bubble.turn{background:#fff0cf;color:#7a4d00;border-color:#e8912d;}
   #bubble.turn::after{border-top-color:#fff0cf;}
   #alertMark{
     position:absolute;z-index:5;left:19%;top:16%;font-family:var(--font);font-weight:700;
@@ -221,6 +226,11 @@
 
   /* ---------- Boss picker ---------- */
   .bossseg button{padding:10px 8px 11px;}
+  .bossseg button[data-style="boom"][aria-pressed="true"]{background:#8e2a5c;border-color:#8e2a5c;}
+  .bossseg button[data-style="long"][aria-pressed="true"]{background:#2f6f5e;border-color:#2f6f5e;}
+  .bossseg button[data-style="boom"] .bosspreview{background:linear-gradient(180deg,#ffe9d6,#ffc9a3);}
+  .bossseg button[data-style="long"] .bosspreview{background:linear-gradient(180deg,#e2f2ea,#b5ddc9);}
+  .bossnote{margin:10px 2px 0;font-weight:800;font-size:.85rem;color:var(--muted);text-align:center;}
   .bossseg .bosspreview{
     display:block;height:88px;margin:0 auto 6px;border-radius:14px;overflow:hidden;
     background:linear-gradient(180deg,#d8f2ee,#a9ddd6);
@@ -350,7 +360,7 @@
   }
 </style>
 </head>
-<body data-difficulty="normal">
+<body data-difficulty="normal" data-boss-style="classic">
 <div class="wrap">
   <header>
     <h1>Office Kiss <span class="zh">辦公室偷情</span></h1>
@@ -453,8 +463,8 @@
         <rect x="66" y="398" width="120" height="36" rx="6" fill="#96622f"/>
         <rect x="66" y="444" width="120" height="36" rx="6" fill="#96622f"/>
         <circle cx="126" cy="416" r="6" fill="#f4b942"/><circle cx="126" cy="462" r="6" fill="#f4b942"/>
-        <rect x="226" y="404" width="118" height="40" rx="8" fill="#33224d"/>
-        <text x="285" y="430" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="19" fill="#f4b942">THE BOSS</text>
+        <rect id="bossPlate" x="226" y="404" width="118" height="40" rx="8" fill="#33224d"/>
+        <text id="bossPlateText" x="285" y="430" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="19" fill="#f4b942">THE BOSS</text>
         <!-- laptop + mug + papers -->
         <rect x="238" y="306" width="86" height="56" rx="6" fill="#46536b"/>
         <rect x="246" y="314" width="70" height="40" rx="4" fill="#bfe3f2"/>
@@ -534,6 +544,7 @@
     <section class="diffcard" aria-labelledby="bossTitle">
       <h2 id="bossTitle">Your boss</h2>
       <div class="diffseg bossseg" id="bossSeg" role="group" aria-label="Choose your boss"></div>
+      <p class="bossnote">Look &amp; talk only — every boss plays by exactly the same rules.</p>
     </section>
     <div class="setup">
       <section class="pickcard" aria-labelledby="youTitle">
@@ -594,7 +605,7 @@
         <li><span class="ic">💋</span><b>Hold to kiss.</b> Press and hold anywhere on the office screen (or hold Space) to kiss; let go to look innocent. The longer you hold without letting go, the bigger your combo multiplier — and the bigger the heart behind you grows.</li>
         <li><span class="ic">👀</span><span id="instrBoss"></span></li>
         <li><span class="ic">🎯</span><b>Beat 2,500 by 5pm.</b> Like the classic: score 2,500+ before the workday ends to unlock the special ending.</li>
-        <li><span class="ic">✨</span><b>Perfect Release &amp; Near Miss.</b> Hold a real kiss, then let go during her “gotta go — bye!” warning, just before she looks up: <b>PERFECT! +100</b> and your next combo starts boosted. Or gamble: keep kissing through her right turn and survive because she turns back to her call for <b>Near Miss +75</b> — chain them for a streak.</li>
+        <li><span class="ic">✨</span><b>Perfect Release &amp; Near Miss.</b> Hold a real kiss, then let go during her hang-up warning, just before she looks up: <b>PERFECT! +100</b> and your next combo starts boosted. Or gamble: keep kissing through her right turn and survive because she turns back to her call for <b>Near Miss +75</b> — chain them for a streak.</li>
         <li><span class="ic">🔥</span><b>Fever + crush mood.</b> Hold one kiss for 3 seconds to enter <b>Fever</b> for 8 seconds: double score, a bigger heart, hotter music. Kissing, Perfects and Near Misses raise your crush's mood meter — it changes how the day ends.</li>
       </ul>
       <button class="bigbtn" id="closeInstructionsBtn">Got it</button>
@@ -606,7 +617,7 @@
     Same rule as always: the boss's phone call is your best friend — just watch which way she turns.
   </footer>
 </div>
-<div class="versiontag" aria-hidden="true">v1.5 · simple</div>
+<div class="versiontag" aria-hidden="true">v1.6 · simple</div>
 <p class="disclaimer">Unofficial fan-made tribute. Original code, art and music; not affiliated with or endorsed by any existing game or website. 非官方粉絲致敬作品，程式、圖畫及音樂均為原創，與任何既有遊戲或網站無關。</p>
 
 <script>
@@ -629,12 +640,22 @@
     you:   {gender:"woman", skin:0, outfit:"#1f8a8c", outfitDark:"#166b6d", hair:"#3b2a20"},
     crush: {gender:"woman", skin:1, outfit:"#e85d75", outfitDark:"#c2435a", hair:"#7a3b1e"}
   };
-  /* Boss look only — every style behaves identically in play. */
+  /* Boss style changes look, talking and UI accent ONLY. Difficulty,
+     hang-up chances, timings, suspicion, scoring and discovery rules
+     are identical for all three bosses — nothing below touches them. */
   var BOSS_STYLES = [
-    {id:"classic", label:"Classic Boss",   desc:"Grey bun · the original"},
-    {id:"boom",    label:"Boom Hair Boss", desc:"Big round puff · maximum volume"},
-    {id:"long",    label:"Long Hair Boss", desc:"Flowing locks · dramatic turn"}
+    {id:"classic", label:"Classic Boss",   desc:"Grey bun · formal & corporate"},
+    {id:"boom",    label:"Boom Hair Boss", desc:"Huge puff · funky & loud"},
+    {id:"long",    label:"Long Hair Boss", desc:"Flowing locks · soft & poetic"}
   ];
+  var BOSS_LOOK = {
+    classic:{suit:"#5b4390", suitDark:"#46306e", tie:"#e23b3b",
+             plate:"THE BOSS",   plateBg:"#33224d", plateInk:"#f4b942", plateSize:19},
+    boom:   {suit:"#8e2a5c", suitDark:"#6d1f47", tie:"#f4b942",
+             plate:"BOOM BOSS",  plateBg:"#4a1030", plateInk:"#ffd94d", plateSize:19},
+    long:   {suit:"#2f6f5e", suitDark:"#245647", tie:"#e8b4c8",
+             plate:"MS. WILLOW", plateBg:"#1e4034", plateInk:"#d8f2e4", plateSize:16.5}
+  };
   var bossStyle = "classic";
 
   function hairBack(g, hair){
@@ -693,14 +714,24 @@
      with her. Boom/long hair hide the ears; the classic bun sits above. */
   function bossHairBack(style){
     if(style === "boom"){
+      /* BOOM: a huge round afro, ~260 units wide (was ~166) — scalloped
+         puffs all the way round so it reads instantly at phone size.
+         It stays clear of the wall clock (scene x 434+) and the phone
+         is drawn on top of it; the speech bubble sits above it. */
       var puff = "#2e2126";
       return '<g fill="'+puff+'">'
-        + '<circle cx="110" cy="82" r="74"/>'
-        + '<circle cx="110" cy="21" r="19"/><circle cx="65" cy="37" r="20"/><circle cx="155" cy="37" r="20"/>'
-        + '<circle cx="47" cy="82" r="20"/><circle cx="173" cy="82" r="20"/>'
-        + '<circle cx="65" cy="127" r="20"/><circle cx="155" cy="127" r="20"/>'
-        + '<circle cx="82" cy="140" r="18"/><circle cx="138" cy="140" r="18"/></g>'
-        + '<path d="M62 54 Q76 36 96 29 M140 31 Q158 41 166 60" stroke="#6b4a5a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>';
+        + '<ellipse cx="110" cy="86" rx="102" ry="92"/>'
+        + '<circle cx="110" cy="-6" r="30"/>'
+        + '<circle cx="59" cy="6" r="28"/><circle cx="161" cy="6" r="28"/>'
+        + '<circle cx="22" cy="40" r="28"/><circle cx="198" cy="40" r="28"/>'
+        + '<circle cx="8" cy="86" r="28"/><circle cx="212" cy="86" r="28"/>'
+        + '<circle cx="22" cy="132" r="27"/><circle cx="198" cy="132" r="27"/>'
+        + '<circle cx="59" cy="166" r="26"/><circle cx="161" cy="166" r="26"/>'
+        + '<circle cx="110" cy="174" r="20"/></g>'
+        + '<path d="M34 66 Q44 34 76 18 M146 16 Q180 30 192 62" stroke="#a85a78" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>'
+        + '<path d="M20 118 Q26 146 48 162 M200 118 Q194 146 172 162" stroke="#6b4a5a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>'
+        + '<path d="M26 10 l3.5 9 9 3.5 -9 3.5 -3.5 9 -3.5 -9 -9 -3.5 9 -3.5Z" fill="#f4b942"/>'
+        + '<path d="M196 -14 l3 7.5 7.5 3 -7.5 3 -3 7.5 -3 -7.5 -7.5 -3 7.5 -3Z" fill="#ffd94d"/>';
     }
     if(style === "long"){
       var locks = "#4a3428";
@@ -713,8 +744,10 @@
   function bossHairTop(style){
     if(style === "boom"){
       return '<g fill="#2e2126">'
-        + '<circle cx="68" cy="58" r="16"/><circle cx="90" cy="50" r="17"/><circle cx="112" cy="48" r="17"/>'
-        + '<circle cx="134" cy="50" r="17"/><circle cx="152" cy="58" r="16"/></g>';
+        + '<circle cx="50" cy="64" r="20"/><circle cx="75" cy="49" r="22"/><circle cx="101" cy="42" r="22"/>'
+        + '<circle cx="128" cy="42" r="22"/><circle cx="152" cy="50" r="21"/><circle cx="171" cy="65" r="19"/></g>'
+        + '<circle cx="49" cy="143" r="9" fill="none" stroke="#f4b942" stroke-width="5"/>'
+        + '<circle cx="171" cy="143" r="9" fill="none" stroke="#f4b942" stroke-width="5"/>';
     }
     if(style === "long"){
       return '<path d="M56 104 C48 42 80 24 110 24 C140 24 172 42 164 104 C158 68 140 54 112 52 C84 54 64 68 56 104Z" fill="#4a3428"/>'
@@ -725,14 +758,15 @@
   function bossInner(style){
     style = style || bossStyle;
     var skin = SKINS[1];
+    var look = BOSS_LOOK[style] || BOSS_LOOK.classic;
     return '<g class="char"><g class="body-group"><g class="bob">'
       + (style === "classic" ? '<circle cx="110" cy="34" r="20" fill="#9a93a8"/>' : '')
-      + '<g class="boss-free-arm"><path d="M54 222 C34 252 38 274 56 280 L82 280 C68 256 66 238 74 218Z" fill="#46306e"/><circle cx="60" cy="276" r="12" fill="'+skin.base+'"/></g>'
-      + '<path d="M42 280 C42 216 68 194 110 194 C152 194 178 216 178 280Z" fill="#5b4390"/>'
+      + '<g class="boss-free-arm"><path d="M54 222 C34 252 38 274 56 280 L82 280 C68 256 66 238 74 218Z" fill="'+look.suitDark+'"/><circle cx="60" cy="276" r="12" fill="'+skin.base+'"/></g>'
+      + '<path d="M42 280 C42 216 68 194 110 194 C152 194 178 216 178 280Z" fill="'+look.suit+'"/>'
       + '<path d="M86 194 L110 244 L134 194 C123 188 97 188 86 194Z" fill="#ffffff"/>'
-      + '<path d="M104 206 L116 206 L113 220 L118 262 L110 274 L102 262 L107 220Z" fill="#e23b3b"/>'
+      + '<path d="M104 206 L116 206 L113 220 L118 262 L110 274 L102 262 L107 220Z" fill="'+look.tie+'"/>'
       /* pointing arm (watching) */
-      + '<g class="boss-point"><path d="M162 224 C196 214 210 196 212 176 L192 168 C186 190 172 202 150 208Z" fill="#46306e"/>'
+      + '<g class="boss-point"><path d="M162 224 C196 214 210 196 212 176 L192 168 C186 190 172 202 150 208Z" fill="'+look.suitDark+'"/>'
       + '<circle cx="204" cy="170" r="13" fill="'+skin.base+'"/><rect x="200" y="140" width="9" height="24" rx="4.5" fill="'+skin.base+'"/></g>'
       + '<g class="head-group"><g class="boss-head-turn">'
       + '<rect x="96" y="156" width="28" height="46" rx="11" fill="'+skin.shadow+'"/>'
@@ -752,7 +786,7 @@
       + '<path class="boss-mouth" d="M94 148 Q110 141 126 148" stroke="#8a4a3a" stroke-width="5" fill="none" stroke-linecap="round"/>'
       + '<ellipse class="boss-mouth-talk" cx="110" cy="148" rx="10" ry="8" fill="#8a4a3a"/>'
       /* phone at ear */
-      + '<g class="boss-phone"><rect x="150" y="76" width="26" height="56" rx="9" fill="#2b1b2e" transform="rotate(14 163 104)"/>'
+      + '<g class="boss-phone"><rect x="150" y="76" width="26" height="56" rx="9" fill="#2b1b2e" stroke="#ffffff" stroke-width="3" transform="rotate(14 163 104)"/>'
       + '<rect x="156" y="84" width="14" height="34" rx="4" fill="#9fd8ef" transform="rotate(14 163 104)"/>'
       + '<circle cx="160" cy="140" r="13" fill="'+skin.base+'"/></g>'
       + '</g></g>'
@@ -768,8 +802,17 @@
     var pos = flip ? 'x="0" y="0"' : 'x="'+x+'" y="'+y+'"';
     return '<g'+t+'><svg '+pos+' width="'+w+'" height="'+h+'" viewBox="0 0 220 280">'+inner+'</svg></g>';
   }
+  function bossNested(){
+    /* The boom afro extends past the usual 220-wide character box, so it
+       gets a wider viewBox at the same scale and origin — same boss,
+       same position, just much more hair. */
+    if(bossStyle === "boom")
+      return '<g><svg x="62" y="58" width="264" height="302" viewBox="-38 -52 296 338">'
+        + bossInner(bossStyle) + '</svg></g>';
+    return nested(bossInner(bossStyle), 96, 104, 196, false);
+  }
   function renderCharacters(){
-    $("bossSlot").innerHTML  = nested(bossInner(bossStyle), 96, 104, 196, false);
+    $("bossSlot").innerHTML  = bossNested();
     $("youSlot").innerHTML   = nested(charInner(state.you), 536, 104, 196, false);
     $("crushSlot").innerHTML = nested(charInner(state.crush), 688, 104, 196, true);
     $("youPreview").innerHTML   = '<svg viewBox="0 0 220 280">'+charInner(state.you)+'</svg>';
@@ -810,18 +853,34 @@
       b.type = "button";
       b.setAttribute("aria-pressed", bossStyle === s.id ? "true" : "false");
       b.setAttribute("aria-label", s.label);
+      b.setAttribute("data-style", s.id);
+      var vb = s.id === "boom" ? "-38 -52 296 264" : "14 0 192 212";
       b.innerHTML = '<span class="bosspreview" aria-hidden="true">'
-        + '<svg viewBox="14 0 192 212">' + bossInner(s.id) + '</svg></span>'
+        + '<svg viewBox="' + vb + '">' + bossInner(s.id) + '</svg></span>'
         + '<span class="dname">' + s.label + '</span>'
         + '<span class="ddesc">' + s.desc + '</span>';
       b.addEventListener("click", function(){
-        bossStyle = s.id;
-        buildBossPicker();
-        renderCharacters();   /* live preview in the office scene above */
+        applyBossStyle(s.id);   /* live preview in the office scene above */
         pop(480 + i*90);
       });
       wrap.appendChild(b);
     });
+  }
+  /* Apply a boss style: hair/outfit, desk nameplate + chair colour, and
+     the UI accent. Talking comes from BOSS_TALK. Nothing here touches
+     difficulty or any game mechanic. */
+  function applyBossStyle(id){
+    bossStyle = id;
+    document.body.setAttribute("data-boss-style", id);
+    var look = BOSS_LOOK[id] || BOSS_LOOK.classic;
+    $("bossPlate").setAttribute("fill", look.plateBg);
+    var plateText = $("bossPlateText");
+    plateText.textContent = look.plate;
+    plateText.setAttribute("fill", look.plateInk);
+    plateText.setAttribute("font-size", look.plateSize);
+    $("bossChair").setAttribute("fill", look.suit);
+    buildBossPicker();
+    renderCharacters();
   }
   $("shuffleBtn").addEventListener("click", function(){
     ["you","crush"].forEach(function(who){
@@ -1130,18 +1189,57 @@
   var scene = $("scene"), bubble = $("bubble"), alertMark = $("alertMark"), riskTag = $("riskTag");
   var game = null, raf = null, lastTs = null;
 
-  var PHONE_LINES = [
-    "…that's not my stapler!",
-    "No no, YOU hang up first.",
-    "Q3 synergies, blah blah…",
-    "My cat did WHAT?!",
-    "Per my last email…",
-    "Ha! Classic Brenda!",
-    "The printer is haunted? Again?",
-    "Yes, mother, I'm eating well."
-  ];
-  var TURN_LINES = ["Mm-hmm… hold on…", "Right, right… one sec…", "Uh-huh…?", "Wait, say that again…"];
-  var WATCH_LINES = ["Ahem.", "I see you two.", "Working hard, I hope?", "Hmm. Interesting.", "Eyes on your screens."];
+  /* Talking personality per boss style — words only. The state machine,
+     chances and timings that trigger these lines never change. */
+  var BOSS_TALK = {
+    classic: {   /* formal corporate */
+      phone: ["Per my last email, noted.", "Let's circle back on Q3.",
+              "Action items by EOD, please.", "Synergy. KPIs. Deliverables.",
+              "Please cc me on that.", "Minutes will be circulated.",
+              "Budget approved. Proceed.", "Kind regards — yes, sent."],
+      turn:  ["One moment, please…", "Hold, please…", "Just a second…", "Pardon me a moment…"],
+      warn:  "That concludes our call. Goodbye.",
+      watch: ["Ahem. Back to work.", "Eyes on your screens.", "This is a workplace.",
+              "Productivity, please.", "I expect professionalism."],
+      caught: "HR. NOW. Both of you.",
+      paused: "⏸ Paused — tap Resume (or the screen) to continue.",
+      restored: "↩️ Saved day restored — tap Resume (or the screen) when ready.",
+      resumed: "↩️ Welcome back — your day resumed automatically. Carry on."
+    },
+    boom: {      /* funky, slangy, disco / hip-hop */
+      phone: ["Yo, that beat is FIRE! 🔥", "Disco never died, baby!",
+              "Turn it UP, uh-huh! 🪩", "Funky fresh, that's me!",
+              "Groove is in the office!", "Boom! Mic drop, baby!",
+              "Stayin' alive, stayin' alive…", "That bassline though! 🎶"],
+      turn:  ["Hold up, hold up…", "Wait a beat…", "Mm, say what now?", "One sec, groove check…"],
+      warn:  "Gotta bounce — peace out! ✌️",
+      watch: ["Yo! Eyes front, dancers!", "I see you, lovebirds!",
+              "Less kissy, more worky!", "Busted in the groove!", "Hey hey hey — screens!"],
+      caught: "BUSTED, baby! HR, NOW! 🪩",
+      paused: "⏸ Paused, hold the groove — tap Resume (or the screen)!",
+      restored: "↩️ Saved day is back, baby — tap Resume (or the screen)!",
+      resumed: "↩️ Yo, you're back! Day resumed automatically — let's groove!"
+    },
+    long: {      /* gentle, soft, slightly poetic */
+      phone: ["…and the garden was blooming.", "Tea first, then the spreadsheets.",
+              "Softly now, one thing at a time.", "The afternoon light is lovely.",
+              "Be kind to yourself, dear.", "Slowly, like a river…",
+              "Poetry before paperwork.", "Mind the little sparrows…"],
+      turn:  ["One soft moment…", "Just a breath, dear…", "Mm… hold on gently…", "A moment, if you please…"],
+      warn:  "I must go now — take care, dear.",
+      watch: ["Oh my… eyes on your work, dears.", "Gently now — back to work.",
+              "I see you, little lovebirds.", "Screens, sweethearts.", "Hmm… how curious."],
+      caught: "Oh, dears… HR. Now, please.",
+      paused: "⏸ Paused for a quiet moment — tap Resume (or the screen).",
+      restored: "↩️ Your saved day waits for you — tap Resume (or the screen).",
+      resumed: "↩️ Welcome back, dear — your day resumed automatically, like a page turned."
+    }
+  };
+  function talk(kind){
+    var t = BOSS_TALK[bossStyle] || BOSS_TALK.classic;
+    var v = t[kind];
+    return (v instanceof Array) ? pick(v) : v;
+  }
 
   function rand(a,b){ return a + Math.random()*(b-a); }
   function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
@@ -1168,7 +1266,7 @@
     if(mode === "phone"){
       setFacing("left");
       hideAlert();
-      bubble.textContent = "📞 " + pick(PHONE_LINES);
+      bubble.textContent = "📞 " + talk("phone");
       bubble.className = "show";
       game.bossUntil = game.t + leftChatTime();
     } else if(mode === "warn"){
@@ -1177,14 +1275,14 @@
       if(feverActive()) heartbeat();
       setFacing("right");
       showAlert("!", false);
-      bubble.textContent = "Okay, gotta go — bye!";
+      bubble.textContent = talk("warn");
       bubble.className = "show danger";
       tone(880, .18, "triangle", .1);
       game.bossUntil = game.t + Math.max(.7, rand(.9, 1.15) - game.progress*.2);
     } else if(mode === "watch"){
       setFacing("right");
       showAlert("!", false);
-      bubble.textContent = pick(WATCH_LINES);
+      bubble.textContent = talk("watch");
       bubble.className = "show danger";
       game.bossUntil = game.t + rand(1.7, 2.9);
     }
@@ -1196,7 +1294,7 @@
     setFacing("right");
     game.willFinish = Math.random() < diff().finishChance;
     showAlert("?", true);
-    bubble.textContent = pick(TURN_LINES);
+    bubble.textContent = talk("turn");
     bubble.className = "show turn";
     tone(740, .12, "triangle", .05);
     game.bossUntil = game.t + rand(.78, .95);
@@ -1216,7 +1314,7 @@
     }
     setFacing("left");
     hideAlert();
-    bubble.textContent = "📞 " + pick(PHONE_LINES);
+    bubble.textContent = "📞 " + talk("phone");
     bubble.className = "show";
     game.bossUntil = game.t + leftChatTime();
   }
@@ -1354,8 +1452,8 @@
     for(var bi = 0; bi < BOSS_STYLES.length; bi++){
       if(BOSS_STYLES[bi].id === bs) bossStyle = bs;
     }
-    buildPickers("you"); buildPickers("crush"); buildBossPicker();
-    renderCharacters(); updateMusicTag();
+    buildPickers("you"); buildPickers("crush");
+    applyBossStyle(bossStyle); updateMusicTag();
     soundOn = p.get("sound") !== "0";
     $("soundBtn").textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
     $("soundBtn").setAttribute("aria-pressed", soundOn ? "true" : "false");
@@ -1396,22 +1494,21 @@
     scene.setAttribute("data-boss", boss);
     scene.setAttribute("data-facing", game.facing);
     if(boss === "warn"){
-      bubble.textContent = "Okay, gotta go — bye!"; bubble.className = "show danger";
+      bubble.textContent = talk("warn"); bubble.className = "show danger";
       showAlert("!", false);
     } else if(boss === "watch"){
-      bubble.textContent = pick(WATCH_LINES); bubble.className = "show danger";
+      bubble.textContent = talk("watch"); bubble.className = "show danger";
       showAlert("!", false);
     } else if(game.facing === "right"){
-      bubble.textContent = pick(TURN_LINES); bubble.className = "show turn";
+      bubble.textContent = talk("turn"); bubble.className = "show turn";
       showAlert("?", true);
     } else {
-      bubble.textContent = "📞 " + pick(PHONE_LINES); bubble.className = "show";
+      bubble.textContent = "📞 " + talk("phone"); bubble.className = "show";
       hideAlert();
     }
     pausedBubble = {text: bubble.textContent, cls: bubble.className};
-    bubble.textContent = freshReload
-      ? "↩️ Back again — day resumed automatically, keep playing!"
-      : "↩️ Saved day restored — tap Resume (or the screen).";
+    var restoreLine = talk(freshReload ? "resumed" : "restored");
+    bubble.textContent = restoreLine;
     bubble.className = "show";
     music.wanted = true;   /* restarts on the next tap (a user gesture) */
     resumeGracePending = !freshReload;
@@ -1424,7 +1521,7 @@
       var restoredGame = game;
       setTimeout(function(){
         if(game === restoredGame && !game.paused && !game.over && pausedBubble &&
-           bubble.textContent.indexOf("resumed automatically") >= 0){
+           bubble.textContent === restoreLine){
           bubble.textContent = pausedBubble.text;
           bubble.className = pausedBubble.cls;
           pausedBubble = null;
@@ -1484,7 +1581,7 @@
     var title, text;
     if(caught){
       scene.setAttribute("data-boss","caught");
-      bubble.textContent = "HR. NOW. Both of you.";
+      bubble.textContent = talk("caught");
       bubble.className = "show danger";
       setFacing("right"); showAlert("!", false);
       title = "Caught! 😳";
@@ -1885,7 +1982,7 @@
     pressEnd();
     try{ stopMusic(); }catch(e){}
     pausedBubble = {text: bubble.textContent, cls: bubble.className};
-    bubble.textContent = "⏸ Paused — tap Resume (or the screen).";
+    bubble.textContent = talk("paused");
     bubble.className = "show";
     saveSnapshot(true);
   }
@@ -2022,8 +2119,7 @@
   applyDifficulty("normal");
   buildPickers("you");
   buildPickers("crush");
-  buildBossPicker();
-  renderCharacters();
+  applyBossStyle(bossStyle);
   updateMusicTag();
   game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true,mood:35,feverUntil:0};
   updateHud();
