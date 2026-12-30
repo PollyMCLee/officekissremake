@@ -96,6 +96,51 @@
     box-shadow:0 0 0 2.5px #fff;
   }
   #riskTag.show{opacity:1;transform:scale(1);}
+  /* bonus pop: PERFECT / NEAR MISS / FEVER — floats, never blocks input */
+  #bonusPop{
+    position:absolute;left:50%;top:16%;z-index:7;transform:translate(-50%,0) scale(.7);pointer-events:none;
+    font-family:var(--font);font-weight:700;font-size:clamp(1.05rem,4.4vw,1.9rem);color:#fff;white-space:nowrap;
+    text-shadow:0 2px 0 var(--coral-dark),0 0 14px rgba(232,93,117,.75);opacity:0;transition:opacity .15s,transform .15s;
+  }
+  #bonusPop.show{opacity:1;transform:translate(-50%,-10px) scale(1);}
+  #bonusPop.fever{color:#ffd94d;text-shadow:0 2px 0 #b3541e,0 0 18px rgba(244,185,66,.9);}
+  /* random office event banner + visual */
+  #eventBanner{
+    position:absolute;left:50%;top:2%;z-index:6;transform:translateX(-50%);pointer-events:none;
+    max-width:58%;text-align:center;background:rgba(255,240,207,.96);color:#7a4d00;font-weight:900;
+    font-size:clamp(.68rem,2.4vw,.95rem);line-height:1.2;padding:.4em .8em;border-radius:99px;
+    box-shadow:0 0 0 2px #fff;opacity:0;transition:opacity .15s;
+  }
+  #eventBanner.show{opacity:1;}
+  #eventBanner.danger{background:var(--red);color:#fff;}
+  #eventVisual{
+    position:absolute;z-index:4;bottom:16%;left:36%;pointer-events:none;opacity:0;
+    font-size:clamp(2rem,7vw,3.4rem);line-height:1;filter:drop-shadow(0 3px 3px rgba(30,10,60,.35));
+    transition:opacity .2s;
+  }
+  #eventVisual.telegraph{opacity:.45;}
+  #eventVisual.danger{opacity:1;}
+  #eventVisual.walk.danger{animation:eventWalk 2.4s linear forwards;}
+  #eventVisual.blink.danger{animation:eventBlink .45s steps(2,start) infinite;}
+  @keyframes eventWalk{from{transform:translateX(-190px);}to{transform:translateX(230px);}}
+  @keyframes eventBlink{50%{opacity:.25;}}
+  /* crush dialogue: small bubble by the couple, blocks nothing */
+  #crushBubble{
+    position:absolute;right:2.5%;top:21%;z-index:5;max-width:32%;pointer-events:none;
+    background:#fff0f4;color:#8f2c40;font-weight:900;font-size:clamp(.62rem,2.1vw,.92rem);line-height:1.2;
+    padding:.42em .65em;border-radius:14px;box-shadow:0 3px 8px rgba(30,10,60,.2);
+    opacity:0;transform:translateY(5px) scale(.96);transition:opacity .16s,transform .16s;
+  }
+  #crushBubble.show{opacity:1;transform:none;}
+  #crushBubble::after{content:"";position:absolute;right:30px;bottom:-8px;border:9px solid transparent;border-top-color:#fff0f4;border-bottom:0;}
+  /* crush mood meter inside the combo card */
+  .moodbar{height:8px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:5px;min-width:92px;}
+  .moodfill{height:100%;width:100%;transform:scaleX(.35);transform-origin:0 50%;border-radius:99px;background:linear-gradient(90deg,#ff8fa3,#e85d75);}
+  .moodlabel{font-size:.62rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+  /* fever: hotter heart behind everything + glowing frame */
+  .scene-shell.fever{box-shadow:0 0 0 3px #f4b942,var(--shadow);}
+  .scene-shell.fever #bigHeartPath{fill:#ff2e63;fill-opacity:.92;}
+  #comboVal.fever{color:var(--coral-dark);}
   /* on-screen instruction: the whole scene is the kiss control */
   body.playing .scene-shell{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;}
   #tapHint{
@@ -291,6 +336,7 @@
     .scene-shell[data-boss="phone"] #bossSlot .boss-free-arm,
     .scene-shell[data-boss="phone"] #bossSlot .boss-mouth-talk{animation:none;}
     .heart-svg{animation-duration:.4s;}
+    #eventVisual.walk.danger,#eventVisual.blink.danger{animation:none;}
     #bigHeart{transition:none;}
   }
 </style>
@@ -305,7 +351,7 @@
   <!-- HUD -->
   <div class="hud" aria-live="off">
     <div class="card" id="scoreCard"><span class="label" id="scoreLabel">Score</span><span class="value" id="scoreVal">0</span></div>
-    <div class="card"><span class="label">Combo</span><span class="value" id="comboVal">×1.0</span></div>
+    <div class="card"><span class="label" id="comboLabel">Combo</span><span class="value" id="comboVal">×1.0</span><div class="moodbar" aria-hidden="true"><div class="moodfill" id="moodFill"></div></div><span class="moodlabel">💗 Crush mood</span></div>
     <div class="card daycard">
       <span class="label">Workday · <span id="timeVal">9:00 AM</span></span>
       <div class="daybar"><div class="dayfill" id="dayFill"></div></div>
@@ -435,6 +481,10 @@
     <div id="bubble" aria-hidden="true"></div>
     <div id="alertMark" aria-hidden="true">!</div>
     <div id="riskTag" aria-hidden="true">RISKY KISS!</div>
+    <div id="eventBanner" aria-hidden="true"></div>
+    <div id="eventVisual" aria-hidden="true"></div>
+    <div id="crushBubble" aria-hidden="true"></div>
+    <div id="bonusPop" aria-hidden="true"></div>
     <div id="tapHint" aria-hidden="true">💋 Press &amp; hold the screen to kiss</div>
 
     <div id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -445,6 +495,9 @@
           <div class="stat"><div class="n" id="statScore">0</div><div class="t">Score</div></div>
           <div class="stat"><div class="n" id="statKisses">0</div><div class="t">Kisses</div></div>
           <div class="stat"><div class="n" id="statLongest">0s</div><div class="t">Longest kiss</div></div>
+          <div class="stat"><div class="n" id="statPerfect">0</div><div class="t">Perfect releases</div></div>
+          <div class="stat"><div class="n" id="statNear">0</div><div class="t">Near misses</div></div>
+          <div class="stat"><div class="n" id="statFever">0</div><div class="t">Fever times</div></div>
         </div>
         <button class="bigbtn" id="againBtn">Play again</button>
         <button class="ghostbtn" id="changeBtn">Change characters</button>
@@ -503,7 +556,7 @@
     <div class="howto">
       <div class="step"><b>1 · Hold to kiss</b>Press and hold anywhere on the office screen (or hold Space) to kiss; let go to look innocent. The longer you hold without letting go, the bigger your combo multiplier — and the bigger the hearts grow.</div>
       <div class="step" id="howtoBoss"><b>2 · Watch her turn</b>On the phone she faces left — that's your safe window. Every time she <b>turns right</b> toward you, there's a <b>1-in-3 chance</b> she's finishing the call. Let go, or gamble she'll turn back. Fill the suspicion meter and you're caught.</div>
-      <div class="step"><b>3 · Beat 2,500 by 5pm</b>Like the classic: score 2,500+ before the workday ends to unlock the special ending.</div>
+      <div class="step"><b>3 · Beat 2,500 by 5pm</b>Like the classic: score 2,500+ before the workday ends. Earn <b>Perfect Release +100</b>, gamble for <b>Near Miss +75</b>, dodge office surprises, and hold 3s to ignite <b>Fever</b> (double score).</div>
     </div>
 
     <div class="startrow">
@@ -530,6 +583,9 @@
         <li><span class="ic">💋</span><b>Hold to kiss.</b> Press and hold anywhere on the office screen (or hold Space) to kiss; let go to look innocent. The longer you hold without letting go, the bigger your combo multiplier — and the bigger the heart behind you grows.</li>
         <li><span class="ic">👀</span><span id="instrBoss"></span></li>
         <li><span class="ic">🎯</span><b>Beat 2,500 by 5pm.</b> Like the classic: score 2,500+ before the workday ends to unlock the special ending.</li>
+        <li><span class="ic">✨</span><b>Perfect Release &amp; Near Miss.</b> Hold a real kiss, then let go during her “gotta go — bye!” warning, just before she looks up: <b>PERFECT! +100</b> and your next combo starts boosted. Or gamble: keep kissing through her right turn and survive because she turns back to her call for <b>Near Miss +75</b> — chain them for a streak.</li>
+        <li><span class="ic">🚶</span><b>Office surprises.</b> Every so often a coworker walks past, a delivery arrives, the boss gets coffee, a meeting invite pops up, or the CCTV blinks. You get a 1-second warning banner — <b>let go</b> before the danger window, or you're discovered (Easy: suspicion spikes; Normal/Difficult: caught).</li>
+        <li><span class="ic">🔥</span><b>Fever + crush mood.</b> Hold one kiss for 3 seconds to enter <b>Fever</b> for 8 seconds: double score, a bigger heart, hotter music. Kissing, Perfects and Near Misses raise your crush's mood meter — it changes how the day ends.</li>
       </ul>
       <button class="bigbtn" id="closeInstructionsBtn">Got it</button>
     </div>
@@ -862,7 +918,13 @@
   var EN_ROOTS = [130.81,98,110,87.31];
   var EN_TUNE = {0:659.25,2:587.33,4:523.25,6:587.33, 8:587.33,10:493.88,12:587.33,14:783.99,
                  16:659.25,18:523.25,20:440,22:523.25, 24:587.33,26:523.25,28:440,30:523.25};
+  function feverActive(){ return !!(game && !game.over && game.feverUntil && game.t < game.feverUntil); }
   function scheduleStep(track, s, t){
+    if(feverActive()){
+      /* fever: extra percussion layer so the track pushes harder */
+      if(s % 2 === 1) mHat(t, false);
+      if(s % 8 === 6) mKick(t, .18);
+    }
     if(track === "hiphop"){
       /* heavy-bass pattern: kick + long 808 sub on every bass hit,
          clap-layered snare, trap hat rolls at the end of each bar */
@@ -927,7 +989,7 @@
     var guard = 0;
     while(music.nextTime < audio.currentTime + .34 && guard++ < 6){
       scheduleStep(music.track, music.step, music.nextTime);
-      music.nextTime += STEP_DUR[music.track];
+      music.nextTime += STEP_DUR[music.track] * (feverActive() ? .93 : 1);
       music.step = (music.step + 1) % 32;
     }
   }
@@ -1033,6 +1095,10 @@
       bubble.className = "show";
       game.bossUntil = game.t + leftChatTime();
     } else if(mode === "warn"){
+      game.warnStartedAt = game.t;
+      game.nearStreak = 0;   /* the gamble failed: she really is hanging up */
+      if(game.holding) crushTalk("she's hanging up…!", true);
+      if(feverActive()) heartbeat();
       setFacing("right");
       showAlert("!", false);
       bubble.textContent = "Okay, gotta go — bye!";
@@ -1048,6 +1114,10 @@
     }
   }
   function bossTurnRight(){
+    game.turnStartedAt = game.t;
+    game.turnHoldTime = 0;
+    if(feverActive()) heartbeat();
+    if(game.holding) crushTalk("she's turning!", true);
     setFacing("right");
     game.willFinish = Math.random() < diff().finishChance;
     showAlert("?", true);
@@ -1057,11 +1127,139 @@
     game.bossUntil = game.t + rand(.78, .95);
   }
   function bossTurnBack(){
+    /* Near Miss: you kept kissing through her right-turn decision and
+       she turned back to her call. Requires a real continuous hold. */
+    if(game.holding && game.turnHoldTime >= .5 && game.holdTime >= .8 &&
+       !(game.graceUntil && game.t < game.graceUntil)){
+      game.nearMisses++; game.nearStreak++;
+      game.score += 75;
+      game.mood = Math.min(100, game.mood + 6);
+      bonusPop("NEAR MISS +75" + (game.nearStreak > 1 ? " · streak ×" + game.nearStreak : ""));
+      crushTalk("so close… 💓", true);
+      tone(784,.14,"triangle",.11); setTimeout(function(){tone(1175,.2,"triangle",.11);},110);
+      updateHud();
+    }
     setFacing("left");
     hideAlert();
     bubble.textContent = "📞 " + pick(PHONE_LINES);
     bubble.className = "show";
     game.bossUntil = game.t + leftChatTime();
+  }
+
+  /* ---------- fun upgrades: bonuses, events, fever, crush ---------- */
+  var bonusPopTimer = null, crushTalkTimer = null, crushTalkUntil = 0;
+  function bonusPop(text, fever){
+    var el = $("bonusPop");
+    el.textContent = text;
+    el.className = fever ? "fever" : "";
+    void el.offsetWidth;
+    el.classList.add("show");
+    if(bonusPopTimer) clearTimeout(bonusPopTimer);
+    bonusPopTimer = setTimeout(function(){ el.classList.remove("show"); }, 1500);
+  }
+  function crushTalk(text, force){
+    if(!game || game.over) return;
+    var now = performance.now();
+    if(!force && now < crushTalkUntil) return;
+    crushTalkUntil = now + 2600;
+    var el = $("crushBubble");
+    el.textContent = text;
+    el.classList.add("show");
+    if(crushTalkTimer) clearTimeout(crushTalkTimer);
+    crushTalkTimer = setTimeout(function(){ el.classList.remove("show"); }, 1900);
+  }
+  function heartbeat(){
+    if(!soundOn || !audio) return;
+    tone(58,.16,"sine",.34,42);
+    setTimeout(function(){ tone(52,.14,"sine",.26,40); }, 190);
+  }
+  var CRUSH_LINES = ["again… 💋","my heart is racing","don't stop…","she can't see us, right?","mmm… 💗"];
+  var OFFICE_EVENTS = [
+    {id:"coworker", icon:"🚶", warn:"⚠️ Footsteps… someone's coming!", danger:"🚶 Coworker walking past — let go!", caught:"A coworker walked past and saw everything", cls:"walk"},
+    {id:"delivery", icon:"📦", warn:"⚠️ The doorbell… a delivery?", danger:"📦 Delivery at the door — let go!", caught:"The delivery driver got quite a show", cls:"walk"},
+    {id:"coffee",   icon:"☕", warn:"⚠️ The boss is standing up…", danger:"☕ Boss getting coffee — let go!", caught:"The boss stood up for coffee and saw you", cls:"blink"},
+    {id:"meeting",  icon:"📅", warn:"⚠️ A meeting invite is popping up…", danger:"📅 Meeting invite — screens on, let go!", caught:"The meeting invite popped up at the worst moment", cls:"blink"},
+    {id:"cctv",     icon:"📹", warn:"⚠️ The CCTV light flickers…", danger:"📹 CCTV recording — let go!", caught:"The CCTV caught it all on camera", cls:"blink"}
+  ];
+  function clearEventVisuals(){
+    $("eventBanner").className = "";
+    $("eventVisual").className = "";
+    $("crushBubble").classList.remove("show");
+    $("bonusPop").classList.remove("show");
+    scene.classList.remove("fever");
+  }
+  function startEvent(){
+    var ev = pick(OFFICE_EVENTS);
+    game.event = {type:ev, phase:"telegraph", until:game.t + 1, dangerStart:0, wasHolding:!!game.holding};
+    var b = $("eventBanner");
+    b.textContent = ev.warn; b.className = "show";
+    var v = $("eventVisual");
+    v.textContent = ev.icon; v.className = ev.cls + " telegraph";
+    tone(660,.1,"triangle",.07);
+    setTimeout(function(){ tone(660,.1,"triangle",.07); }, 220);
+  }
+  function updateEvent(){
+    var ev = game.event;
+    if(!ev){
+      /* modest frequency, never stacked on the boss watching/warning */
+      if(game.t >= game.nextEventAt && game.t < 66 &&
+         game.boss === "phone" && game.facing === "left" &&
+         !(game.graceUntil && game.t < game.graceUntil)){
+        startEvent();
+      } else if(game.t >= game.nextEventAt){
+        game.nextEventAt = game.t + 2;   /* wait for a fair moment */
+      }
+      return false;
+    }
+    if(game.holding) ev.wasHolding = true;
+    /* hold the boss pattern while the event plays out: no unfair stacking */
+    game.bossUntil = Math.max(game.bossUntil, ev.until + .9);
+    if(ev.phase === "telegraph" && game.t >= ev.until){
+      ev.phase = "danger";
+      ev.dangerStart = game.t;
+      ev.until = game.t + rand(2, 2.8);
+      var b = $("eventBanner");
+      b.textContent = ev.type.danger; b.className = "show danger";
+      $("eventVisual").className = ev.type.cls + " danger";
+      tone(988,.14,"square",.06); setTimeout(function(){ tone(988,.14,"square",.06); }, 180);
+      if(game.holding) crushTalk("let go, let go!", true);
+    } else if(ev.phase === "danger" && game.t >= ev.until){
+      var survivedHolding = ev.wasHolding;
+      game.event = null;
+      game.nextEventAt = game.t + rand(25, 40);
+      $("eventBanner").className = "";
+      $("eventVisual").className = "";
+      if(survivedHolding && !game.over){
+        game.score += 25;
+        game.mood = Math.min(100, game.mood + 4);
+        bonusPop("SAFE! +25");
+        crushTalk("phew… 💗", true);
+        updateHud();
+      }
+    }
+    return true;
+  }
+  function eventDanger(){
+    return !!(game && game.event && game.event.phase === "danger" &&
+      game.t > game.event.dangerStart + .25 &&
+      !(game.graceUntil && game.t < game.graceUntil));
+  }
+  function startFever(){
+    game.feverUntil = game.t + 8;
+    game.feverCount++;
+    game.feverArmed = false;
+    game.mood = Math.min(100, game.mood + 10);
+    scene.classList.add("fever");
+    bonusPop("🔥 FEVER! Double score", true);
+    crushTalk("my heart is racing 💓", true);
+    burstHearts(6);
+    [659,784,988,1319].forEach(function(f,i){ setTimeout(function(){ tone(f,.22,"triangle",.11); }, i*100); });
+    if(music.master) music.master.gain.value = .78;
+  }
+  function endFever(){
+    game.feverUntil = 0;
+    scene.classList.remove("fever");
+    if(music.master) music.master.gain.value = .6;
   }
 
   /* The "press & hold to kiss" hint shows once only: at the first start,
@@ -1098,6 +1296,8 @@
       "&face=" + game.facing + "&until=" + remain.toFixed(2) +
       "&will=" + (game.willFinish ? 1 : 0) + "&k=" + game.kisses +
       "&long=" + game.longest.toFixed(2) + "&hint=" + (tapHintDone ? 1 : 0) +
+      "&mood=" + Math.round(game.mood || 35) + "&perf=" + (game.perfects || 0) +
+      "&near=" + (game.nearMisses || 0) + "&fev=" + (game.feverCount || 0) +
       "&sound=" + (soundOn ? 1 : 0) +
       "&paused=" + ((game.paused && !autoPaused) ? 1 : 0) + "&at=" + Date.now();
     if(s === lastSnapshotStr) return;
@@ -1160,8 +1360,14 @@
       willFinish: p.get("will") === "1",
       paused: !freshReload, over: false, heartTimer: 0, kissTimer: 0,
       pressStart: 0, pointerId: null,
-      graceUntil: freshReload ? t + 3 : 0
+      graceUntil: freshReload ? t + 3 : 0,
+      mood: num("mood", 0, 100) || 35, perfects: Math.floor(num("perf", 0, 1e4)),
+      nearMisses: Math.floor(num("near", 0, 1e4)), nearStreak: 0,
+      feverCount: Math.floor(num("fev", 0, 1e4)), feverUntil: 0, feverArmed: true,
+      comboBoost: 0, boostUntil: 0, turnHoldTime: 0, turnStartedAt: 0, warnStartedAt: -9,
+      event: null, nextEventAt: t + rand(18, 30), caughtBy: null, crushLineAt: t + 6
     };
+    clearEventVisuals();
     document.body.classList.add("playing");
     scene.classList.remove("kissing"); scene.classList.remove("game-over");
     scene.classList.toggle("paused", !freshReload);
@@ -1215,8 +1421,13 @@
       t:0, progress:0, score:0, suspicion:0, holding:false, holdTime:0,
       kisses:0, longest:0, boss:"idle", bossUntil:0, facing:"left", willFinish:false,
       paused:false, over:false, heartTimer:0, kissTimer:0, pressStart:0,
-      graceUntil:0, pointerId:null
+      graceUntil:0, pointerId:null,
+      mood:35, perfects:0, nearMisses:0, nearStreak:0,
+      feverCount:0, feverUntil:0, feverArmed:true,
+      comboBoost:0, boostUntil:0, turnHoldTime:0, turnStartedAt:0, warnStartedAt:-9,
+      event:null, nextEventAt:rand(16,24), caughtBy:null, crushLineAt:6
     };
+    clearEventVisuals();
     clearHeartEffects();
     riskShown = false; pausedBubble = null;
     autoPaused = false; resumeGracePending = false;
@@ -1240,6 +1451,8 @@
 
   function endGame(caught){
     game.over = true; game.holding = false; game.pointerId = null;
+    game.event = null; clearEventVisuals();
+    if(music.master) music.master.gain.value = .6;
     autoPaused = false; resumeGracePending = false;
     stopMusic(); clearSnapshot(); riskShown = false;
     hideTapHintForever();
@@ -1255,7 +1468,9 @@
       bubble.className = "show danger";
       setFacing("right"); showAlert("!", false);
       title = "Caught! 😳";
-      text = diff().instant
+      text = game.caughtBy
+        ? game.caughtBy + " — mid-kiss. HR talk, formal warning, and a story you'll tell forever. Score kept: " + score.toLocaleString() + "."
+        : diff().instant
         ? "She looked up and saw you mid-kiss — in " + diff().label + " mode there is no suspicion bar and no second chance. HR talk, formal warning, and a story you'll tell forever. Score kept: " + score.toLocaleString() + "."
         : "The boss saw everything. You got the HR talk, a formal warning, and — worth it — a story you'll tell forever. Score kept: " + score.toLocaleString() + ".";
       tone(392,.25,"square",.08); setTimeout(function(){tone(311,.25,"square",.08);},180);
@@ -1281,11 +1496,21 @@
         text = "Mostly typing, very little kissing. Remember: when the boss is on the phone, that's your moment. Hold longer to build your combo!";
       }
     }
+    var mood = game.mood || 0;
+    text += mood >= 75 ? " Your crush is completely smitten (mood " + Math.round(mood) + "%) — whatever happens next, it's mutual. 💞"
+      : mood >= 50 ? " Your crush leaves blushing (mood " + Math.round(mood) + "%), already hoping for tomorrow."
+      : mood >= 30 ? " Your crush is intrigued (mood " + Math.round(mood) + "%), if a little shy about it."
+      : " Your crush barely got a kiss today (mood " + Math.round(mood) + "%) — be braver tomorrow.";
+    if(game.perfects || game.nearMisses)
+      text += " Perfect releases: " + game.perfects + " · Near misses: " + game.nearMisses + ".";
     $("resultTitle").textContent = title;
     $("resultText").textContent = text;
     $("statScore").textContent = score.toLocaleString();
     $("statKisses").textContent = game.kisses;
     $("statLongest").textContent = game.longest.toFixed(1) + "s";
+    $("statPerfect").textContent = game.perfects || 0;
+    $("statNear").textContent = game.nearMisses || 0;
+    $("statFever").textContent = game.feverCount || 0;
     setTimeout(function(){ $("result").classList.add("show"); }, caught ? 900 : 500);
   }
 
@@ -1304,7 +1529,7 @@
   }
   var hudEls = {
     score: $("scoreVal"), combo: $("comboVal"), time: $("timeVal"),
-    dayFill: $("dayFill"), susFill: $("susFill"),
+    dayFill: $("dayFill"), susFill: $("susFill"), moodFill: $("moodFill"), comboLabel: $("comboLabel"),
     hourHand: $("hourHand"), minHand: $("minHand"),
     sun: $("sun"), sky: $("skyRect")
   };
@@ -1323,10 +1548,17 @@
     hudSet("score", Math.floor(game.score), function(v){
       hudEls.score.textContent = v.toLocaleString();
     });
-    var mult = 1 + Math.min(1.5, game.holdTime*.5);
-    hudSet("combo", Math.round(mult * 10), function(v){
-      hudEls.combo.textContent = "×" + (v / 10).toFixed(1);
-      hudEls.combo.classList.toggle("hot", v >= 20);
+    var fever = feverActive();
+    var mult = (1 + Math.min(1.5, game.holdTime*.5)) * (fever ? 2 : 1);
+    hudSet("combo", Math.round(mult * 10) + (fever ? 1000 : 0), function(v){
+      var fv = v >= 1000;
+      hudEls.combo.textContent = "×" + ((v % 1000) / 10).toFixed(1);
+      hudEls.combo.classList.toggle("hot", (v % 1000) >= 20);
+      hudEls.combo.classList.toggle("fever", fv);
+      hudEls.comboLabel.textContent = fv ? "🔥 Fever combo" : "Combo";
+    });
+    hudSet("mood", Math.round(game.mood || 0), function(v){
+      hudEls.moodFill.style.transform = "scaleX(" + (v / 100) + ")";
     });
     hudSet("time", Math.floor(game.progress * 480), function(){
       hudEls.time.textContent = fmtTime(game.progress);
@@ -1402,10 +1634,10 @@
      you keep holding — it sits at the back, blocking nothing */
   var bigHeart = $("bigHeart"), bigHeartTransform = "", bigHeartShown = false;
   function updateBigHeart(){
-    if(game && game.holding && !game.over){
-      var g = holdGrowth();
+    if(game && (game.holding || feverActive()) && !game.over){
+      var g = game.holding ? holdGrowth() : .55;
       var pulse = Math.sin(performance.now() / 140) * .04 * (.5 + g);
-      var scale = .62 + g * 1.25 + pulse;
+      var scale = .62 + g * 1.25 + pulse + (feverActive() ? .5 : 0);
       var tr = "translate(710 185) scale(" + scale.toFixed(2) + ")";
       if(tr !== bigHeartTransform){
         bigHeartTransform = tr;
@@ -1452,6 +1684,20 @@
     }
     var inGrace = !!(game.graceUntil && game.t < game.graceUntil);
 
+    /* fever expiry */
+    if(game.feverUntil && game.t >= game.feverUntil) endFever();
+    /* random office events (telegraph -> danger -> safe) */
+    updateEvent();
+    if(eventDanger() && game.holding){
+      if(diff().instant){
+        game.caughtBy = game.event.type.caught;
+        endGame(true); return;
+      }
+      game.suspicion += 55*dt;   /* Easy: suspicion spikes fast */
+    }
+    /* mood drifts down when you're not kissing */
+    if(!game.holding) game.mood = Math.max(0, (game.mood || 0) - .5*dt);
+
     /* boss state machine: left chat -> turn right (1/3 she finishes) -> … */
     if(game.t >= game.bossUntil){
       if(game.boss === "phone" && game.facing === "left") bossTurnRight();
@@ -1470,9 +1716,18 @@
     if(game.holding){
       game.holdTime += dt;
       game.longest = Math.max(game.longest, game.holdTime);
+      if(game.boss === "phone" && game.facing === "right") game.turnHoldTime += dt;
+      game.mood = Math.min(100, (game.mood || 0) + (feverActive() ? 4 : 2.2)*dt);
+      /* Fever: one continuous 3s hold ignites 8s of double score */
+      if(game.holdTime >= 3 && game.feverArmed && !feverActive()) startFever();
+      if(game.t >= game.crushLineAt){
+        game.crushLineAt = game.t + rand(4, 7);
+        crushTalk(pick(CRUSH_LINES), false);
+      }
       var mult = 1 + Math.min(1.5, game.holdTime*.5);
-      var rate = 55 * mult;
+      var rate = 55 * mult * (feverActive() ? 2 : 1);
       if(game.boss === "watch" && !inGrace) rate *= 1.5;
+      if(eventDanger()) rate *= 1.5;
       if(!diff().instant && !inGrace){
         if(game.boss === "watch") game.suspicion += 65*dt;
         else if(game.boss === "warn") game.suspicion += 25*dt;
@@ -1480,7 +1735,7 @@
       }
       game.score += rate * dt;
       game.heartTimer -= dt; game.kissTimer -= dt;
-      if(game.heartTimer <= 0){ spawnHeart(false); game.heartTimer = .26 - holdGrowth() * .08; }
+      if(game.heartTimer <= 0){ spawnHeart(false); game.heartTimer = (feverActive() ? .16 : .26) - holdGrowth() * .08; }
       if(game.kissTimer <= 0){ kissSound(); game.kissTimer = .5; }
     } else {
       game.holdTime = 0;
@@ -1490,7 +1745,7 @@
       game.suspicion = Math.max(0, game.suspicion - 20*dt);
     }
     var risk = !!(game.holding && !inGrace &&
-      (game.boss === "watch" || (game.boss === "phone" && game.facing === "right")));
+      (game.boss === "watch" || (game.boss === "phone" && game.facing === "right") || eventDanger()));
     if(risk !== riskShown){
       riskShown = risk;
       riskTag.classList.toggle("show", risk);
@@ -1509,7 +1764,12 @@
     ensureAudio();
     if(music.wanted){ try{ startMusic(); }catch(err){} }
     hideTapHintForever();   /* first press dismisses the hint for good */
-    game.holding = true; game.holdTime = 0; game.pressStart = game.t;
+    game.holding = true;
+    /* Perfect Release combo boost: next kiss starts part-way up the combo */
+    game.holdTime = (game.boostUntil && game.t < game.boostUntil) ? (game.comboBoost || 0) : 0;
+    game.comboBoost = 0; game.boostUntil = 0;
+    game.feverArmed = true;
+    game.pressStart = game.t;
     game.pointerId = (e && e.pointerId !== undefined) ? e.pointerId : null;
     game.pressStartMs = performance.now();
     game.heartTimer = 0; game.kissTimer = 0;
@@ -1518,6 +1778,10 @@
     /* pressing to kiss while she is already watching: discovered */
     if(diff().instant && game.boss === "watch" &&
        !(game.graceUntil && game.t < game.graceUntil)) endGame(true);
+    else if(diff().instant && eventDanger()){
+      game.caughtBy = game.event.type.caught;
+      endGame(true);
+    }
   }
   function pressEnd(e){
     if(!game || !game.holding) return;
@@ -1525,6 +1789,22 @@
     if(e && e.pointerId !== undefined && game.pointerId !== null && e.pointerId !== game.pointerId) return;
     game.pointerId = null;
     var elapsed = (performance.now() - (game.pressStartMs || performance.now())) / 1000;
+    /* Perfect Release: a real hold, started before her hang-up warning,
+       released during that warning just before she looks up. Tap spam
+       (short holds, or pressing during the warning) earns nothing. */
+    if(!game.over && game.boss === "warn" && game.pressStart < game.warnStartedAt &&
+       Math.max(game.holdTime, elapsed) >= 1 &&
+       !(game.graceUntil && game.t < game.graceUntil)){
+      game.perfects++;
+      game.score += 100;
+      game.mood = Math.min(100, (game.mood || 0) + 8);
+      game.comboBoost = .9; game.boostUntil = game.t + 5;
+      bonusPop("PERFECT! +100 ✨");
+      crushTalk("again… 💋", true);
+      burstHearts(5);
+      [880,1175,1568].forEach(function(f,i){ setTimeout(function(){ tone(f,.18,"triangle",.11); }, i*90); });
+      updateHud();
+    }
     if(Math.max(game.holdTime, elapsed) > .15) game.kisses++;
     /* a quick tap still counts as a peck, even between animation frames */
     if(elapsed < .25 && !game.over){
@@ -1723,7 +2003,9 @@
     scene.setAttribute("data-boss","idle");
     scene.setAttribute("data-facing","left");
     bubble.className = ""; hideAlert(); riskTag.classList.remove("show");
-    game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true};
+    clearEventVisuals();
+    if(music.master) music.master.gain.value = .6;
+    game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true,mood:35,feverUntil:0};
     updateBigHeart();
     updateHud();
     if(music.wanted) startMusic();
@@ -1738,7 +2020,7 @@
   buildPickers("crush");
   renderCharacters();
   updateMusicTag();
-  game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true};
+  game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true,mood:35,feverUntil:0};
   updateHud();
   restoreSnapshot();   /* a tab that was killed mid-game resumes its day */
 })();
