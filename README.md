@@ -13,3 +13,7 @@ Fun upgrades: Perfect Release +100 for letting go during her hang-up warning, Ne
 ## Play
 
 Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `(root)`) and share the Pages link.
+
+---
+
+Unofficial fan-made tribute. Original code, art and music; not affiliated with or endorsed by any existing game or website. 非官方粉絲致敬作品，程式、圖畫及音樂均為原創，與任何既有遊戲或網站無關。

@@ -315,7 +315,13 @@
   .versiontag{
     text-align:center;font-size:.68rem;font-weight:600;letter-spacing:.04em;
     color:rgba(203,189,230,.55);pointer-events:none;user-select:none;-webkit-user-select:none;
-    padding:2px 16px max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    padding:2px 16px 4px;
+  }
+  .disclaimer{
+    text-align:center;font-size:.65rem;font-weight:500;line-height:1.55;
+    color:rgba(203,189,230,.5);pointer-events:none;
+    max-width:640px;margin:0 auto;
+    padding:0 20px max(12px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   @media (prefers-reduced-motion: reduce){
     .scene-shell[data-boss="phone"] #bossSlot .body-group,
@@ -579,7 +585,8 @@
     Same rule as always: the boss's phone call is your best friend — just watch which way she turns.
   </footer>
 </div>
-<div class="versiontag" aria-hidden="true">v1.3 · simple</div>
+<div class="versiontag" aria-hidden="true">v1.4 · simple</div>
+<p class="disclaimer">Unofficial fan-made tribute. Original code, art and music; not affiliated with or endorsed by any existing game or website. 非官方粉絲致敬作品，程式、圖畫及音樂均為原創，與任何既有遊戲或網站無關。</p>
 
 <script>
 (function(){
