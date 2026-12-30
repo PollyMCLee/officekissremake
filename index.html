@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Office Kiss — 辦公室偷情</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  button { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#2b1b4d; --bg2:#173f4a; --panel:#fffaf2; --ink:#33224d; --muted:#7a6a92;
+    --coral:#e85d75; --coral-dark:#c2435a; --teal:#1f8a8c; --gold:#f4b942; --red:#e23b3b;
+    --shadow:0 18px 44px rgba(10,4,30,.45);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#180f30; --bg2:#0d2a33; --panel:#fff6ea; }
+  }
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Nunito",system-ui,sans-serif; color:#fff; min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(232,93,117,.35), transparent 60%),
+      radial-gradient(800px 520px at -10% 110%, rgba(31,138,140,.45), transparent 60%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 28px;}
+  header{text-align:center;margin:4px 0 14px;}
+  h1{font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(2rem,6vw,3.2rem);margin:0;line-height:1.05;letter-spacing:.01em;}
+  h1 .zh{color:var(--gold);}
+  .tagline{margin:8px auto 0;max-width:640px;color:#e6ddf5;font-weight:700;font-size:clamp(.95rem,2.6vw,1.05rem);}
+  .tagline b{color:#ffb3c1;}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 12px;}
+  .hud .card{background:rgba(255,250,242,.96);color:var(--ink);border-radius:16px;padding:8px 14px;box-shadow:0 6px 18px rgba(10,4,30,.3);display:flex;flex-direction:column;justify-content:center;}
+  .hud .label{font-size:.68rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+  .hud .value{font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.45rem;line-height:1.1;}
+  #scoreCard .value{color:var(--coral-dark);}
+  #comboVal{color:var(--teal);}
+  #comboVal.hot{color:var(--coral-dark);}
+  .daycard{flex:1 1 220px;min-width:200px;}
+  .daybar{height:12px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:6px;position:relative;}
+  .dayfill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--coral));transition:width .2s linear;}
+  .daylabels{display:flex;justify-content:space-between;font-size:.72rem;font-weight:900;color:var(--muted);margin-top:3px;}
+  .suscard{flex:1 1 180px;min-width:170px;}
+  .susbar{height:12px;border-radius:99px;background:#e9ddf2;overflow:hidden;margin-top:6px;}
+  .susfill{height:100%;width:0%;background:#3fae5a;border-radius:99px;transition:width .12s linear, background .2s;}
+  .iconbtn{background:rgba(255,250,242,.96);color:var(--ink);border:0;border-radius:16px;padding:8px 14px;font-family:"Fredoka",sans-serif;font-weight:600;font-size:1rem;cursor:pointer;box-shadow:0 6px 18px rgba(10,4,30,.3);}
+  .iconbtn:active{transform:translateY(1px);}
+
+  /* ---------- Scene ---------- */
+  .scene-shell{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:4px solid rgba(255,250,242,.9);background:#bfe8e2;}
+  .scene-shell svg.scene{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;}
+  #bubble{
+    position:absolute;left:1.5%;top:1.5%;max-width:29%;background:#fff;color:var(--ink);
+    font-weight:900;font-size:clamp(.62rem,2.1vw,.95rem);line-height:1.2;
+    padding:.45em .65em;border-radius:14px;box-shadow:0 6px 16px rgba(30,10,60,.25);
+    opacity:0;transform:translateY(6px) scale(.96);transition:opacity .18s,transform .18s;pointer-events:none;
+  }
+  #bubble.show{opacity:1;transform:none;}
+  #bubble::after{content:"";position:absolute;left:34px;bottom:-9px;border:10px solid transparent;border-top-color:#fff;border-bottom:0;}
+  #bubble.danger{background:#ffe1e1;color:#8f1d1d;}
+  #bubble.danger::after{border-top-color:#ffe1e1;}
+  #bubble.turn{background:#fff0cf;color:#7a4d00;}
+  #bubble.turn::after{border-top-color:#fff0cf;}
+  #alertMark{
+    position:absolute;left:19%;top:16%;font-family:"Fredoka",sans-serif;font-weight:700;
+    font-size:clamp(1.8rem,6vw,3.2rem);color:var(--red);text-shadow:0 2px 0 #fff,0 5px 14px rgba(0,0,0,.3);
+    opacity:0;transform:scale(.5) rotate(-8deg);transition:opacity .12s,transform .12s;pointer-events:none;
+  }
+  #alertMark.show{opacity:1;transform:scale(1) rotate(-8deg);}
+  #alertMark.turn{color:#e8912d;}
+  .heart{position:absolute;pointer-events:none;color:#ff5d84;text-shadow:0 2px 6px rgba(190,30,80,.45);
+    animation:floatUp 1.25s ease-out forwards;will-change:transform,opacity;}
+  @keyframes floatUp{
+    0%{transform:translate(0,0) scale(.6) rotate(0deg);opacity:0;}
+    15%{opacity:1;}
+    100%{transform:translate(var(--drift),-120px) scale(1.25) rotate(var(--spin));opacity:0;}
+  }
+  #riskTag{
+    position:absolute;right:3%;top:4%;background:var(--red);color:#fff;font-family:"Fredoka",sans-serif;
+    font-weight:700;padding:.3em .8em;border-radius:99px;font-size:clamp(.75rem,2.6vw,1rem);
+    opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s;pointer-events:none;box-shadow:0 6px 16px rgba(160,20,20,.4);
+  }
+  #riskTag.show{opacity:1;transform:scale(1);}
+
+  /* character animation states */
+  .char .head-group{transform-box:fill-box;transform-origin:50% 88%;transition:transform .22s ease;}
+  .char .body-group{transition:transform .22s ease;}
+  .char .eyes-closed,.char .mouth-kiss{opacity:0;transition:opacity .12s;}
+  .char .eyes-open,.char .mouth-smile{transition:opacity .12s;}
+  .char .blush{transition:opacity .2s;}
+  .scene-shell.kissing #youSlot .body-group{transform:translateX(20px);}
+  .scene-shell.kissing #crushSlot .body-group{transform:translateX(-20px);}
+  .scene-shell.kissing .char .head-group{transform:rotate(13deg) translateY(4px);}
+  .scene-shell.kissing .char .eyes-open,.scene-shell.kissing .char .mouth-smile{opacity:0;}
+  .scene-shell.kissing .char .eyes-closed,.scene-shell.kissing .char .mouth-kiss{opacity:1;}
+  .scene-shell.kissing .char .blush{opacity:.85 !important;}
+  .char .bob{animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+  .scene-shell.kissing .char .bob{animation:none;}
+
+  /* boss states */
+  #bossSlot .body-group{transform-box:fill-box;transform-origin:50% 100%;}
+  #bossSlot .boss-free-arm{transform-box:fill-box;transform-origin:86% 6%;}
+  #bossSlot .boss-mouth-talk{opacity:0;transform-box:fill-box;transform-origin:50% 50%;}
+  #bossSlot .boss-note{opacity:0;transform-box:fill-box;transform-origin:50% 50%;font-family:"Fredoka",sans-serif;font-weight:700;}
+  #bossChair{transform-box:fill-box;transform-origin:50% 100%;}
+  #bossSlot .boss-phone,#bossSlot .boss-point,#bossSlot .boss-eyes-wide,#bossSlot .boss-eyes-happy{opacity:0;transition:opacity .15s;}
+  #bossSlot .boss-eyes-normal{transition:opacity .15s;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-phone{opacity:1;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-eyes-normal{opacity:0;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-eyes-happy{opacity:1;}
+  .scene-shell[data-boss="phone"] #bossSlot .body-group{animation:bossSway .9s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .head-group{animation:bossNod .46s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-free-arm{animation:bossGesture .62s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-phone{animation:phoneWiggle .46s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-mouth{opacity:0;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-mouth-talk{opacity:1;animation:bossTalk .27s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-note{animation:noteFloat 1.7s ease-in-out infinite;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-note.n2{animation-delay:.55s;}
+  .scene-shell[data-boss="phone"] #bossSlot .boss-note.n3{animation-delay:1.1s;}
+  .scene-shell[data-boss="phone"] #bossChair{animation:chairBounce .45s ease-in-out infinite;}
+  @keyframes bossSway{0%,100%{transform:translateX(-4px) rotate(-1.6deg);}50%{transform:translateX(6px) rotate(1.8deg);}}
+  @keyframes bossNod{0%,100%{transform:rotate(-8deg) translateY(0);}50%{transform:rotate(3deg) translateY(5px);}}
+  @keyframes bossGesture{0%,100%{transform:rotate(6deg);}50%{transform:rotate(-26deg) translateY(-4px);}}
+  @keyframes phoneWiggle{0%,100%{transform:rotate(-5deg);}50%{transform:rotate(8deg) translateY(-4px);}}
+  @keyframes bossTalk{0%,100%{transform:scaleY(.35);}50%{transform:scaleY(1.25);}}
+  @keyframes noteFloat{0%{opacity:0;transform:translateY(10px) rotate(-10deg);}28%{opacity:1;}100%{opacity:0;transform:translateY(-34px) rotate(12deg);}}
+  @keyframes chairBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(4px);}}
+  /* the tell: on the phone she faces left (safe); each turn right toward the
+     couple is a checkpoint — 1 in 3 of those turns ends the call */
+  #bossSlot{transform-box:fill-box;transform-origin:50% 100%;transition:transform .34s ease;}
+  #bossSlot .boss-head-turn{transform-box:fill-box;transform-origin:50% 92%;transition:transform .34s ease;}
+  .scene-shell[data-boss="phone"][data-facing="left"] #bossSlot{transform:translateX(-12px) rotate(-2.5deg);}
+  .scene-shell[data-boss="phone"][data-facing="left"] #bossSlot .boss-head-turn{transform:translateX(-10px) rotate(-6deg);}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot{transform:translateX(28px) rotate(3.5deg);}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-head-turn{transform:translateX(20px) rotate(9deg);}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-eyes-happy{opacity:0;}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-eyes-normal{opacity:1;}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-note{animation:none;opacity:0;}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-mouth-talk{animation-duration:.52s;}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossSlot .boss-free-arm{animation-duration:1.1s;}
+  .scene-shell[data-boss="phone"][data-facing="right"] #bossChair{animation:none;}
+  .scene-shell[data-boss="warn"] #bossSlot{transform:translateX(28px) rotate(3.5deg);}
+  .scene-shell[data-boss="warn"] #bossSlot .boss-head-turn{transform:translateX(20px) rotate(9deg);}
+  .scene-shell[data-boss="warn"] #bossSlot .boss-phone{opacity:1;transform:translateY(16px) rotate(14deg);}
+  #bossSlot .boss-phone{transform-box:fill-box;transform-origin:50% 50%;transition:opacity .15s,transform .2s;}
+  .scene-shell[data-boss="warn"] #bossSlot .head-group{transform:rotate(3deg);}
+  .scene-shell[data-boss="watch"] #bossSlot,.scene-shell[data-boss="caught"] #bossSlot{transform:translateX(28px) rotate(3.5deg);}
+  .scene-shell[data-boss="watch"] #bossSlot .boss-head-turn,.scene-shell[data-boss="caught"] #bossSlot .boss-head-turn{transform:translateX(20px) rotate(9deg);}
+  .scene-shell[data-boss="watch"] #bossSlot .boss-point{opacity:1;}
+  .scene-shell[data-boss="watch"] #bossSlot .boss-eyes-normal{opacity:0;}
+  .scene-shell[data-boss="watch"] #bossSlot .boss-eyes-wide{opacity:1;}
+  .scene-shell[data-boss="watch"] #bossSlot .head-group{transform:rotate(5deg) translateX(4px);}
+  .scene-shell[data-boss="caught"] #bossSlot .boss-point{opacity:1;}
+  .scene-shell[data-boss="caught"] #bossSlot .boss-eyes-normal{opacity:0;}
+  .scene-shell[data-boss="caught"] #bossSlot .boss-eyes-wide{opacity:1;}
+
+  /* ---------- Setup ---------- */
+  .setup{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+  @media (max-width:640px){.setup{grid-template-columns:1fr;}}
+  .pickcard{background:var(--panel);color:var(--ink);border-radius:22px;padding:16px 18px 18px;box-shadow:var(--shadow);}
+  .pickcard h2{font-family:"Fredoka",sans-serif;font-weight:700;margin:0 0 4px;font-size:1.35rem;display:flex;align-items:center;gap:10px;}
+  .pickcard h2 .dot{width:16px;height:16px;border-radius:50%;flex:none;}
+  .pickrow{display:flex;gap:16px;align-items:flex-start;}
+  .preview{flex:none;width:104px;height:132px;border-radius:16px;background:linear-gradient(180deg,#d8f2ee,#a9ddd6);overflow:hidden;}
+  .preview svg{width:100%;height:100%;display:block;}
+  .pickcontrols{flex:1;min-width:0;}
+  .picklabel{font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px;}
+  .picklabel:first-child{margin-top:2px;}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;}
+  .seg button{
+    border:2px solid #e3d5f2;background:#fff;color:var(--ink);border-radius:99px;
+    padding:8px 14px;font-family:"Nunito",sans-serif;font-weight:900;font-size:.92rem;cursor:pointer;min-height:40px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;}
+  .swatches button{
+    min-width:76px;height:42px;border-radius:99px;border:3px solid #fff;cursor:pointer;padding:0 14px;
+    font-family:"Nunito",sans-serif;font-weight:900;font-size:.92rem;
+    box-shadow:0 0 0 2px #e3d5f2,0 3px 8px rgba(50,20,90,.2);
+  }
+  .swatches button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink),0 3px 8px rgba(50,20,90,.3);transform:scale(1.1);}
+  .musictag{margin-top:12px;background:#f3eafd;color:var(--ink);border-radius:12px;padding:9px 12px;font-weight:900;font-size:.92rem;}
+
+  .howto{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;}
+  @media (max-width:640px){.howto{grid-template-columns:1fr;}}
+  .howto .step{background:rgba(255,250,242,.14);border:1.5px solid rgba(255,250,242,.35);border-radius:18px;padding:12px 16px;font-weight:800;color:#f3ecff;line-height:1.45;}
+  .howto .step > b{color:var(--gold);font-family:"Fredoka",sans-serif;font-size:1.05rem;display:block;margin-bottom:2px;}
+  .howto .step b{color:var(--gold);}
+
+  .startrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px;}
+  .bigbtn{
+    border:0;cursor:pointer;border-radius:99px;font-family:"Fredoka",sans-serif;font-weight:700;
+    font-size:1.3rem;padding:16px 38px;min-height:60px;color:#fff;
+    background:linear-gradient(180deg,#ff7d97,var(--coral-dark));
+    box-shadow:0 10px 0 #8f2c40,0 18px 30px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s;
+  }
+  .bigbtn:active{transform:translateY(7px);box-shadow:0 3px 0 #8f2c40,0 10px 18px rgba(0,0,0,.35);}
+  .ghostbtn{
+    border:2px solid rgba(255,250,242,.6);background:transparent;color:#fff;cursor:pointer;border-radius:99px;
+    font-family:"Fredoka",sans-serif;font-weight:600;font-size:1.05rem;padding:14px 26px;min-height:60px;
+  }
+  .ghostbtn:active{transform:translateY(2px);}
+
+  /* ---------- Play controls ---------- */
+  #playbar{display:none;margin-top:16px;}
+  body.playing #playbar{display:block;}
+  body.playing #setupArea{display:none;}
+  .kissbtn{
+    width:100%;border:0;cursor:pointer;border-radius:26px;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(1.5rem,5.5vw,2.1rem);
+    padding:22px 16px;min-height:84px;
+    background:linear-gradient(180deg,#ff7d97,var(--coral-dark));
+    box-shadow:0 12px 0 #8f2c40,0 20px 34px rgba(0,0,0,.4);
+    transition:transform .07s,box-shadow .07s,background .15s;
+  }
+  .kissbtn small{display:block;font-family:"Nunito",sans-serif;font-weight:900;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-top:2px;}
+  .kissbtn.holding{transform:translateY(9px);box-shadow:0 3px 0 #8f2c40,0 10px 20px rgba(0,0,0,.4);background:linear-gradient(180deg,#ff9db1,#e85d75);}
+  .playrow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+  .playrow .ghostbtn{min-height:48px;padding:10px 22px;font-size:.98rem;}
+
+  /* ---------- Result ---------- */
+  #result{
+    position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;
+    background:rgba(24,10,48,.55);backdrop-filter:blur(3px);z-index:5;
+  }
+  #result.show{display:flex;}
+  .resultcard{background:var(--panel);color:var(--ink);border-radius:26px;padding:24px 26px;max-width:480px;width:100%;text-align:center;box-shadow:var(--shadow);max-height:100%;overflow:auto;}
+  .resultcard h2{font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(1.5rem,5vw,2rem);margin:0 0 8px;line-height:1.15;}
+  .resultcard p{font-weight:800;color:#5c4a7a;line-height:1.55;margin:0 0 16px;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+  .stats .stat{background:#f3eafd;border-radius:16px;padding:10px 6px;}
+  .stats .stat .n{font-family:"Fredoka",sans-serif;font-weight:700;font-size:1.4rem;color:var(--coral-dark);}
+  .stats .stat .t{font-size:.68rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .resultcard .bigbtn{font-size:1.15rem;padding:14px 30px;min-height:56px;width:100%;}
+  .resultcard .ghostbtn{color:var(--ink);border-color:#d9c8f0;width:100%;margin-top:10px;min-height:52px;padding:12px;}
+  footer{text-align:center;color:#cbbde6;font-weight:700;font-size:.85rem;margin-top:22px;line-height:1.6;}
+  footer a{color:#ffb3c1;}
+  @media (prefers-reduced-motion: reduce){
+    .char .bob{animation:none;}
+    .scene-shell[data-boss="phone"] #bossSlot .body-group,
+    .scene-shell[data-boss="phone"] #bossSlot .head-group,
+    .scene-shell[data-boss="phone"] #bossSlot .boss-free-arm,
+    .scene-shell[data-boss="phone"] #bossSlot .boss-phone,
+    .scene-shell[data-boss="phone"] #bossSlot .boss-note,
+    .scene-shell[data-boss="phone"] #bossChair{animation:none;}
+    .heart{animation-duration:.4s;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Office Kiss <span class="zh">辦公室偷情</span></h1>
+    <p class="tagline">The classic flash game, remade with love. <b>Every pairing welcome</b> — choose who you are, choose who you kiss, and don't let the boss catch you before 5pm.</p>
+  </header>
+
+  <!-- HUD -->
+  <div class="hud" aria-live="off">
+    <div class="card" id="scoreCard"><span class="label">Score</span><span class="value" id="scoreVal">0</span></div>
+    <div class="card"><span class="label">Combo</span><span class="value" id="comboVal">×1.0</span></div>
+    <div class="card daycard">
+      <span class="label">Workday · <span id="timeVal">9:00 AM</span></span>
+      <div class="daybar"><div class="dayfill" id="dayFill"></div></div>
+      <div class="daylabels"><span>9 AM</span><span>goal 2,500</span><span>5 PM</span></div>
+    </div>
+    <div class="card suscard">
+      <span class="label">Boss suspicion</span>
+      <div class="susbar"><div class="susfill" id="susFill"></div></div>
+      <div class="daylabels"><span>innocent</span><span>caught!</span></div>
+    </div>
+    <button class="iconbtn" id="soundBtn" aria-pressed="true" title="Toggle sound">🔊 Sound</button>
+  </div>
+
+  <!-- Scene -->
+  <div class="scene-shell" id="scene" data-boss="idle" data-facing="left">
+    <svg class="scene" id="sceneSvg" viewBox="0 0 960 540" role="img" aria-label="Cartoon office: the boss at their desk, you and your crush at yours">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#cdeeea"/><stop offset="1" stop-color="#93d2c8"/>
+        </linearGradient>
+        <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e0aa6e"/><stop offset="1" stop-color="#c98d4e"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="960" height="402" fill="url(#wall)"/>
+      <rect x="0" y="402" width="960" height="138" fill="url(#floor)"/>
+      <g stroke="#b57f42" stroke-width="3" opacity=".55">
+        <line x1="0" y1="438" x2="960" y2="438"/><line x1="0" y1="476" x2="960" y2="476"/><line x1="0" y1="512" x2="960" y2="512"/>
+      </g>
+
+      <!-- window -->
+      <g>
+        <rect x="648" y="34" width="282" height="196" rx="14" fill="#fff"/>
+        <rect id="skyRect" x="660" y="46" width="258" height="172" rx="8" fill="#aee3f5"/>
+        <circle id="sun" cx="700" cy="150" r="24" fill="#ffd94d"/>
+        <g fill="#ffffff" opacity=".9">
+          <ellipse cx="740" cy="86" rx="34" ry="13"/><ellipse cx="766" cy="78" rx="24" ry="11"/>
+          <ellipse cx="862" cy="110" rx="28" ry="11"/>
+        </g>
+        <g fill="#7fb6c9">
+          <rect x="660" y="168" width="44" height="50"/><rect x="712" y="150" width="36" height="68"/>
+          <rect x="756" y="176" width="52" height="42"/><rect x="838" y="158" width="40" height="60"/>
+          <rect x="884" y="178" width="34" height="40"/>
+        </g>
+        <line x1="789" y1="46" x2="789" y2="218" stroke="#fff" stroke-width="10"/>
+        <line x1="660" y1="132" x2="918" y2="132" stroke="#fff" stroke-width="10"/>
+      </g>
+
+      <!-- wall clock (centred) -->
+      <g id="wallClock" transform="translate(362 0)">
+        <circle cx="118" cy="92" r="46" fill="#fff" stroke="#33224d" stroke-width="6"/>
+        <g stroke="#33224d" stroke-width="4" stroke-linecap="round">
+          <line x1="118" y1="54" x2="118" y2="62"/><line x1="118" y1="122" x2="118" y2="130"/>
+          <line x1="80" y1="92" x2="88" y2="92"/><line x1="148" y1="92" x2="156" y2="92"/>
+        </g>
+        <line id="hourHand" x1="118" y1="92" x2="118" y2="68" stroke="#33224d" stroke-width="7" stroke-linecap="round"/>
+        <line id="minHand" x1="118" y1="92" x2="118" y2="58" stroke="#e85d75" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="118" cy="92" r="6" fill="#33224d"/>
+      </g>
+
+      <!-- plant + cabinet -->
+      <g>
+        <path d="M330 402 L338 348 L382 348 L390 402Z" fill="#c2435a"/>
+        <g stroke="#2e8b57" stroke-width="9" stroke-linecap="round" fill="none">
+          <path d="M360 350 C340 316 322 306 306 306"/><path d="M360 350 C360 314 352 296 340 284"/>
+          <path d="M360 350 C378 318 396 308 412 310"/><path d="M360 350 C366 320 378 302 392 294"/>
+        </g>
+      </g>
+
+      <!-- chairs -->
+      <rect id="bossChair" x="118" y="238" width="150" height="150" rx="34" fill="#5b4390"/>
+      <rect x="548" y="232" width="140" height="156" rx="34" fill="#2a6f77"/>
+      <rect x="688" y="232" width="140" height="156" rx="34" fill="#a03d55"/>
+
+      <!-- characters injected here -->
+      <g id="bossSlot"></g>
+      <g id="youSlot"></g>
+      <g id="crushSlot"></g>
+
+      <!-- boss desk -->
+      <g>
+        <rect x="36" y="358" width="340" height="24" rx="8" fill="#8a5a33"/>
+        <rect x="48" y="382" width="316" height="112" rx="8" fill="#a9713f"/>
+        <rect x="66" y="398" width="120" height="36" rx="6" fill="#96622f"/>
+        <rect x="66" y="444" width="120" height="36" rx="6" fill="#96622f"/>
+        <circle cx="126" cy="416" r="6" fill="#f4b942"/><circle cx="126" cy="462" r="6" fill="#f4b942"/>
+        <rect x="226" y="404" width="118" height="40" rx="8" fill="#33224d"/>
+        <text x="285" y="430" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="19" fill="#f4b942">THE BOSS</text>
+        <!-- laptop + mug + papers -->
+        <rect x="238" y="306" width="86" height="56" rx="6" fill="#46536b"/>
+        <rect x="246" y="314" width="70" height="40" rx="4" fill="#bfe3f2"/>
+        <rect x="230" y="360" width="102" height="8" rx="4" fill="#333d52"/>
+        <rect x="84" y="330" width="30" height="30" rx="5" fill="#e85d75"/>
+        <path d="M114 338 q16 6 0 16" stroke="#e85d75" stroke-width="6" fill="none"/>
+        <rect x="140" y="346" width="58" height="12" rx="3" fill="#fff" transform="rotate(-4 169 352)"/>
+        <rect x="146" y="340" width="58" height="12" rx="3" fill="#fdf3d8" transform="rotate(3 175 346)"/>
+      </g>
+
+      <!-- couple desk -->
+      <g>
+        <rect x="492" y="358" width="440" height="24" rx="8" fill="#8a5a33"/>
+        <rect x="504" y="382" width="416" height="112" rx="8" fill="#a9713f"/>
+        <rect x="522" y="398" width="110" height="36" rx="6" fill="#96622f"/>
+        <rect x="792" y="398" width="110" height="36" rx="6" fill="#96622f"/>
+        <circle cx="577" cy="416" r="6" fill="#f4b942"/><circle cx="847" cy="416" r="6" fill="#f4b942"/>
+        <!-- laptops -->
+        <rect x="540" y="312" width="78" height="50" rx="6" fill="#46536b"/>
+        <rect x="547" y="319" width="64" height="36" rx="4" fill="#c9f2e4"/>
+        <rect x="533" y="360" width="92" height="8" rx="4" fill="#333d52"/>
+        <rect x="806" y="312" width="78" height="50" rx="6" fill="#46536b"/>
+        <rect x="813" y="319" width="64" height="36" rx="4" fill="#ffe0e8"/>
+        <rect x="799" y="360" width="92" height="8" rx="4" fill="#333d52"/>
+        <!-- mugs, sticky hearts, plant -->
+        <rect x="648" y="332" width="26" height="28" rx="5" fill="#1f8a8c"/>
+        <rect x="752" y="332" width="26" height="28" rx="5" fill="#f4b942"/>
+        <rect x="700" y="338" width="26" height="22" rx="3" fill="#ffd94d" transform="rotate(-6 713 349)"/>
+        <path d="M713 354 C704 347 703 340 708 338 C711 337 713 340 713 342 C713 340 715 337 718 338 C723 340 722 347 713 354Z" fill="#e85d75"/>
+      </g>
+    </svg>
+
+    <div id="bubble" aria-hidden="true"></div>
+    <div id="alertMark" aria-hidden="true">!</div>
+    <div id="riskTag" aria-hidden="true">RISKY KISS!</div>
+    <div id="hearts" aria-hidden="true"></div>
+
+    <div id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="resultcard">
+        <h2 id="resultTitle">5pm!</h2>
+        <p id="resultText"></p>
+        <div class="stats">
+          <div class="stat"><div class="n" id="statScore">0</div><div class="t">Score</div></div>
+          <div class="stat"><div class="n" id="statKisses">0</div><div class="t">Kisses</div></div>
+          <div class="stat"><div class="n" id="statLongest">0s</div><div class="t">Longest kiss</div></div>
+        </div>
+        <button class="bigbtn" id="againBtn">Play again</button>
+        <button class="ghostbtn" id="changeBtn">Change characters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup -->
+  <div id="setupArea">
+    <div class="setup">
+      <section class="pickcard" aria-labelledby="youTitle">
+        <h2 id="youTitle"><span class="dot" style="background:#1f8a8c"></span>You</h2>
+        <div class="pickrow">
+          <div class="preview" id="youPreview" aria-hidden="true"></div>
+          <div class="pickcontrols">
+            <div class="picklabel">Your gender</div>
+            <div class="seg" id="youGender" role="group" aria-label="Your gender"></div>
+            <div class="picklabel">Your skin</div>
+            <div class="swatches" id="youSkin" role="group" aria-label="Your skin"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pickcard" aria-labelledby="crushTitle">
+        <h2 id="crushTitle"><span class="dot" style="background:#e85d75"></span>Your crush</h2>
+        <div class="pickrow">
+          <div class="preview" id="crushPreview" aria-hidden="true"></div>
+          <div class="pickcontrols">
+            <div class="picklabel">Crush's gender</div>
+            <div class="seg" id="crushGender" role="group" aria-label="Crush's gender"></div>
+            <div class="picklabel">Crush's skin</div>
+            <div class="swatches" id="crushSkin" role="group" aria-label="Crush's skin"></div>
+            <div class="musictag" id="musicTag" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="howto">
+      <div class="step"><b>1 · Hold to kiss</b>Press and hold the kiss button (or hold Space). The longer you hold, the bigger your combo multiplier.</div>
+      <div class="step"><b>2 · Watch her turn</b>On the phone she faces left — that's your safe window. Every time she <b>turns right</b> toward you, there's a <b>1-in-3 chance</b> she's finishing the call. Let go, or gamble she'll turn back. Fill the suspicion meter and you're caught.</div>
+      <div class="step"><b>3 · Beat 2,500 by 5pm</b>Like the classic: score 2,500+ before the workday ends to unlock the special ending.</div>
+    </div>
+
+    <div class="startrow">
+      <button class="bigbtn" id="startBtn">Start the workday ▶</button>
+      <button class="ghostbtn" id="shuffleBtn">🎲 Surprise me</button>
+    </div>
+  </div>
+
+  <!-- Play controls -->
+  <div id="playbar">
+    <button class="kissbtn" id="kissBtn">💋 Hold to kiss<small>Release when she turns right — 1 in 3 she hangs up</small></button>
+    <div class="playrow">
+      <button class="ghostbtn" id="pauseBtn">⏸ Pause</button>
+      <button class="ghostbtn" id="restartBtn">↺ Restart day</button>
+      <button class="ghostbtn" id="quitBtn">Change characters</button>
+    </div>
+  </div>
+
+  <footer>
+    A remake of the classic <a href="https://www.i-gamer.net/play/1230.html" target="_blank" rel="noopener">辦公室偷情</a> flash game.<br>
+    Same rule as always: the boss's phone call is your best friend — just watch which way she turns.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- character factory ---------------- */
+  var SKINS = [
+    {base:"#ffdfc4", shadow:"#e8b48f", name:"White"},
+    {base:"#eab676", shadow:"#c98d4e", name:"Yellow"},
+    {base:"#7a4a2b", shadow:"#5a3520", name:"Black"}
+  ];
+  var GENDERS = [
+    {id:"woman", label:"Woman"},
+    {id:"man", label:"Man"},
+    {id:"nb", label:"Non-binary"}
+  ];
+  var state = {
+    you:   {gender:"woman", skin:0, outfit:"#1f8a8c", outfitDark:"#166b6d", hair:"#3b2a20"},
+    crush: {gender:"woman", skin:1, outfit:"#e85d75", outfitDark:"#c2435a", hair:"#7a3b1e"}
+  };
+
+  function hairBack(g, hair){
+    if(g==="woman") return '<path d="M56 66 C40 130 44 205 62 240 L158 240 C176 205 180 130 164 66 C148 26 72 26 56 66Z" fill="'+hair+'"/>';
+    if(g==="nb")    return '<path d="M54 70 C44 118 46 158 58 184 L162 184 C174 158 176 118 166 70 C150 30 70 30 54 70Z" fill="'+hair+'"/>';
+    return "";
+  }
+  function hairTop(g, hair){
+    if(g==="woman") return '<path d="M56 104 C48 44 80 26 110 26 C140 26 172 44 164 104 C156 72 142 58 129 73 C119 54 91 52 77 68 C65 80 59 92 56 104Z" fill="'+hair+'"/>';
+    if(g==="man")   return '<path d="M58 96 C56 48 82 32 110 32 C140 32 164 50 162 96 C150 66 128 56 110 58 C88 56 68 68 58 96Z" fill="'+hair+'"/>'
+                          + '<rect x="56" y="88" width="10" height="26" rx="5" fill="'+hair+'"/><rect x="154" y="88" width="10" height="26" rx="5" fill="'+hair+'"/>';
+    return '<path d="M54 112 C46 48 78 28 112 28 C148 28 172 52 165 98 C152 62 122 50 96 61 C73 70 60 90 54 112Z" fill="'+hair+'"/>'
+         + '<path d="M160 84 C168 118 166 148 156 168 L140 160 C150 134 152 108 148 88Z" fill="'+hair+'"/>'
+         + '<circle cx="60" cy="128" r="5" fill="#f4b942"/>';
+  }
+  function outfitDetail(g, c){
+    if(g==="woman") return '<path d="M84 196 L110 240 L136 196 C124 189 96 189 84 196Z" fill="#fff3e2"/>'
+      + '<path d="M90 202 Q110 224 130 202" stroke="#f4b942" stroke-width="4" fill="none"/>'
+      + '<circle cx="110" cy="218" r="6" fill="#f4b942"/>';
+    if(g==="man") return '<path d="M86 194 L110 244 L134 194 C123 188 97 188 86 194Z" fill="#ffffff"/>'
+      + '<path d="M86 194 L104 210 L96 224 L80 202Z" fill="'+c.outfitDark+'"/><path d="M134 194 L116 210 L124 224 L140 202Z" fill="'+c.outfitDark+'"/>'
+      + '<path d="M104 206 L116 206 L113 220 L118 262 L110 274 L102 262 L107 220Z" fill="#f4b942"/>';
+    return '<path d="M84 198 Q110 220 136 198 L136 212 Q110 234 84 212Z" fill="'+c.outfitDark+'"/>'
+      + '<g><circle cx="146" cy="240" r="11" fill="#fff"/><path d="M146 248 C138 241 137 235 141 233 C144 232 146 234 146 236 C146 234 148 232 151 233 C155 235 154 241 146 248Z" fill="#e85d75"/></g>';
+  }
+  function charInner(c){
+    var skin = SKINS[c.skin];
+    var lashes = c.gender==="woman"
+      ? '<path d="M76 100 l-6 -4 M144 100 l6 -4" stroke="#33224d" stroke-width="3.5" stroke-linecap="round"/>' : "";
+    return '<g class="char"><g class="body-group"><g class="bob">'
+      + hairBack(c.gender, c.hair)
+      /* arms */
+      + '<path d="M54 222 C34 252 38 274 56 280 L82 280 C68 256 66 238 74 218Z" fill="'+c.outfitDark+'"/>'
+      + '<path d="M166 222 C186 252 182 274 164 280 L138 280 C152 256 154 238 146 218Z" fill="'+c.outfitDark+'"/>'
+      /* torso */
+      + '<path d="M42 280 C42 216 68 194 110 194 C152 194 178 216 178 280Z" fill="'+c.outfit+'"/>'
+      + outfitDetail(c.gender, c)
+      /* neck + head */
+      + '<g class="head-group">'
+      + '<rect x="96" y="156" width="28" height="46" rx="11" fill="'+skin.shadow+'"/>'
+      + '<circle cx="57" cy="112" r="11" fill="'+skin.base+'"/><circle cx="163" cy="112" r="11" fill="'+skin.base+'"/>'
+      + '<ellipse cx="110" cy="106" rx="53" ry="59" fill="'+skin.base+'"/>'
+      + hairTop(c.gender, c.hair)
+      + '<ellipse class="blush" cx="74" cy="134" rx="12" ry="7" fill="#ff8fa3" opacity=".4"/>'
+      + '<ellipse class="blush" cx="146" cy="134" rx="12" ry="7" fill="#ff8fa3" opacity=".4"/>'
+      + '<path d="M76 94 Q88 87 100 93 M120 93 Q132 87 144 94" stroke="#4a3428" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+      + '<g class="eyes-open"><circle cx="88" cy="108" r="5.5" fill="#2b1b2e"/><circle cx="132" cy="108" r="5.5" fill="#2b1b2e"/>'
+      + '<circle cx="90" cy="106" r="1.8" fill="#fff"/><circle cx="134" cy="106" r="1.8" fill="#fff"/>'+lashes+'</g>'
+      + '<g class="eyes-closed"><path d="M77 108 Q88 117 99 108 M121 108 Q132 117 143 108" stroke="#2b1b2e" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>'
+      + '<path d="M110 112 Q115 124 108 129" stroke="'+skin.shadow+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      + '<path class="mouth-smile" d="M93 141 Q110 154 127 141" stroke="#b3543f" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<g class="mouth-kiss"><ellipse cx="128" cy="143" rx="8" ry="9" fill="#e2607a"/><ellipse cx="128" cy="143" rx="3.5" ry="4.5" fill="#a83a52"/></g>'
+      + '</g></g></g></g>';
+  }
+  function bossInner(){
+    var skin = SKINS[1], hair = "#9a93a8";
+    return '<g class="char"><g class="body-group"><g class="bob">'
+      + '<circle cx="110" cy="34" r="20" fill="'+hair+'"/>'
+      + '<g class="boss-free-arm"><path d="M54 222 C34 252 38 274 56 280 L82 280 C68 256 66 238 74 218Z" fill="#46306e"/><circle cx="60" cy="276" r="12" fill="'+skin.base+'"/></g>'
+      + '<path d="M42 280 C42 216 68 194 110 194 C152 194 178 216 178 280Z" fill="#5b4390"/>'
+      + '<path d="M86 194 L110 244 L134 194 C123 188 97 188 86 194Z" fill="#ffffff"/>'
+      + '<path d="M104 206 L116 206 L113 220 L118 262 L110 274 L102 262 L107 220Z" fill="#e23b3b"/>'
+      /* pointing arm (watching) */
+      + '<g class="boss-point"><path d="M162 224 C196 214 210 196 212 176 L192 168 C186 190 172 202 150 208Z" fill="#46306e"/>'
+      + '<circle cx="204" cy="170" r="13" fill="'+skin.base+'"/><rect x="200" y="140" width="9" height="24" rx="4.5" fill="'+skin.base+'"/></g>'
+      + '<g class="head-group"><g class="boss-head-turn">'
+      + '<rect x="96" y="156" width="28" height="46" rx="11" fill="'+skin.shadow+'"/>'
+      + '<circle cx="57" cy="112" r="11" fill="'+skin.base+'"/><circle cx="163" cy="112" r="11" fill="'+skin.base+'"/>'
+      + '<ellipse cx="110" cy="106" rx="53" ry="59" fill="'+skin.base+'"/>'
+      + '<path d="M56 100 C50 44 80 28 110 28 C140 28 170 44 164 100 C156 66 138 54 110 54 C82 54 64 66 56 100Z" fill="'+hair+'"/>'
+      + '<path d="M74 92 Q88 84 102 91 M118 91 Q132 84 146 92" stroke="#4a3428" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<g class="boss-eyes-normal"><circle cx="88" cy="108" r="5.5" fill="#2b1b2e"/><circle cx="132" cy="108" r="5.5" fill="#2b1b2e"/></g>'
+      + '<g class="boss-eyes-happy"><path d="M77 110 Q88 100 99 110 M121 110 Q132 100 143 110" stroke="#2b1b2e" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>'
+      + '<g class="boss-eyes-wide"><circle cx="88" cy="108" r="10" fill="#fff"/><circle cx="132" cy="108" r="10" fill="#fff"/>'
+      + '<circle cx="92" cy="108" r="4.5" fill="#2b1b2e"/><circle cx="136" cy="108" r="4.5" fill="#2b1b2e"/></g>'
+      + '<g fill="none" stroke="#33224d" stroke-width="4"><circle cx="88" cy="108" r="17"/><circle cx="132" cy="108" r="17"/><line x1="105" y1="104" x2="115" y2="104"/></g>'
+      + '<path d="M110 114 Q115 126 108 131" stroke="'+skin.shadow+'" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      + '<path class="boss-mouth" d="M94 148 Q110 141 126 148" stroke="#8a4a3a" stroke-width="5" fill="none" stroke-linecap="round"/>'
+      + '<ellipse class="boss-mouth-talk" cx="110" cy="148" rx="10" ry="8" fill="#8a4a3a"/>'
+      /* phone at ear */
+      + '<g class="boss-phone"><rect x="150" y="76" width="26" height="56" rx="9" fill="#2b1b2e" transform="rotate(14 163 104)"/>'
+      + '<rect x="156" y="84" width="14" height="34" rx="4" fill="#9fd8ef" transform="rotate(14 163 104)"/>'
+      + '<circle cx="160" cy="140" r="13" fill="'+skin.base+'"/></g>'
+      + '</g></g>'
+      + '<text class="boss-note n1" x="182" y="96" font-size="27" fill="#e85d75">♪</text>'
+      + '<text class="boss-note n2" x="196" y="70" font-size="21" fill="#1f8a8c">♫</text>'
+      + '<text class="boss-note n3" x="172" y="52" font-size="24" fill="#f4b942">♪</text>'
+      + '</g></g></g>';
+  }
+
+  function nested(inner, x, y, w, flip){
+    var h = w * 280 / 220;
+    var t = flip ? ' transform="translate('+(x+w)+' '+y+') scale(-1 1)"' : "";
+    var pos = flip ? 'x="0" y="0"' : 'x="'+x+'" y="'+y+'"';
+    return '<g'+t+'><svg '+pos+' width="'+w+'" height="'+h+'" viewBox="0 0 220 280">'+inner+'</svg></g>';
+  }
+  function renderCharacters(){
+    $("bossSlot").innerHTML  = nested(bossInner(), 96, 104, 196, false);
+    $("youSlot").innerHTML   = nested(charInner(state.you), 536, 104, 196, false);
+    $("crushSlot").innerHTML = nested(charInner(state.crush), 688, 104, 196, true);
+    $("youPreview").innerHTML   = '<svg viewBox="0 0 220 280">'+charInner(state.you)+'</svg>';
+    $("crushPreview").innerHTML = '<svg viewBox="0 0 220 280">'+charInner(state.crush)+'</svg>';
+  }
+
+  /* ---------------- pickers ---------------- */
+  function buildPickers(who){
+    var gWrap = $(who+"Gender"), sWrap = $(who+"Skin");
+    gWrap.innerHTML = ""; sWrap.innerHTML = "";
+    GENDERS.forEach(function(g){
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = g.label;
+      b.setAttribute("aria-pressed", state[who].gender === g.id ? "true" : "false");
+      b.addEventListener("click", function(){
+        state[who].gender = g.id; buildPickers(who); renderCharacters(); pop(660);
+      });
+      gWrap.appendChild(b);
+    });
+    SKINS.forEach(function(s, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.style.background = s.base; b.textContent = s.name;
+      b.style.color = i === 2 ? "#fff" : "#33224d";
+      b.title = s.name; b.setAttribute("aria-label", s.name + " skin");
+      b.setAttribute("aria-pressed", state[who].skin === i ? "true" : "false");
+      b.addEventListener("click", function(){
+        state[who].skin = i; buildPickers(who); renderCharacters(); pop(520 + i*40);
+        if(who === "crush"){ updateMusicTag(); startMusic(); }
+      });
+      sWrap.appendChild(b);
+    });
+  }
+  $("shuffleBtn").addEventListener("click", function(){
+    ["you","crush"].forEach(function(who){
+      state[who].gender = GENDERS[Math.floor(Math.random()*3)].id;
+      state[who].skin = Math.floor(Math.random()*SKINS.length);
+      buildPickers(who);
+    });
+    renderCharacters(); updateMusicTag(); startMusic(); pop(880);
+  });
+
+  /* ---------------- sound ---------------- */
+  var audio = null, soundOn = true;
+  function ensureAudio(){
+    if(!audio){ try{ audio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+    if(audio && audio.state === "suspended") audio.resume();
+  }
+  function tone(freq, dur, type, vol, slideTo){
+    if(!soundOn || !audio) return;
+    var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol || .12, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+  }
+  function pop(f){ ensureAudio(); tone(f || 700, .12, "sine", .08, (f||700)*1.6); }
+  function kissSound(){ tone(520 + Math.random()*260, .14, "sine", .1, 980 + Math.random()*300); }
+  $("soundBtn").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+    this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    if(soundOn){ pop(700); if(music.wanted) startMusic(); } else stopMusic();
+  });
+
+
+  /* ---------------- background music ----------------
+     Original loops synthesized live: the crush's skin picks the style.
+     White -> English pop, Yellow -> Chinese pop ballad (piano, strings
+     and a singing erhu-style lead, after the user's reference track),
+     Black -> hip-hop beat with heavy 808 bass. */
+  var MUSIC = {
+    english:{label:"English pop song", icon:"🎤"},
+    chinese:{label:"Chinese pop ballad · piano & strings", icon:"🎹"},
+    hiphop:{label:"Hip-hop beat · heavy bass", icon:"🎧"}
+  };
+  function musicTrackForSkin(i){ return i === 0 ? "english" : i === 1 ? "chinese" : "hiphop"; }
+  function updateMusicTag(){
+    var t = MUSIC[musicTrackForSkin(state.crush.skin)];
+    $("musicTag").textContent = t.icon + " Background music: " + t.label;
+  }
+  var music = {timer:null, step:0, nextTime:0, track:null, wanted:false, master:null, noiseBuf:null};
+  var STEP_DUR = {hiphop:.171, chinese:.34, english:.288};
+  function musicMaster(){
+    if(!music.master){
+      music.master = audio.createGain(); music.master.gain.value = .6;
+      var comp = audio.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6;
+      comp.attack.value = .004; comp.release.value = .18;
+      music.master.connect(comp); comp.connect(audio.destination);
+    }
+    return music.master;
+  }
+  function mNote(freq, time, dur, type, vol){
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "triangle"; o.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol || .08, time + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+  }
+  function mPluck(freq, time, vol){
+    mNote(freq, time, .55, "triangle", vol);
+    mNote(freq*2, time, .22, "sine", (vol || .08) * .35);
+  }
+  /* warm string pad: two slightly detuned triangles with a slow swell */
+  function mPad(freq, time, dur, vol){
+    [-6, 6].forEach(function(cents){
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(freq, time); o.detune.value = cents;
+      g.gain.setValueAtTime(.0001, time);
+      g.gain.exponentialRampToValueAtTime(vol, time + .45);
+      g.gain.setValueAtTime(vol, time + dur - .5);
+      g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+      o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+    });
+  }
+  /* singing lead in an erhu spirit: soft attack, gentle vibrato that
+     blooms as the note holds, a breath of bow noise underneath */
+  function mLead(freq, time, dur, vol){
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(freq * .985, time);
+    o.frequency.exponentialRampToValueAtTime(freq, time + .09);
+    var lfo = audio.createOscillator(), lfoGain = audio.createGain();
+    lfo.frequency.value = 5.4;
+    lfoGain.gain.setValueAtTime(0, time);
+    lfoGain.gain.linearRampToValueAtTime(freq * .006, time + Math.min(dur, .55));
+    lfo.connect(lfoGain); lfoGain.connect(o.frequency);
+    g.gain.setValueAtTime(.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol, time + .07);
+    g.gain.setValueAtTime(vol * .85, time + Math.max(.08, dur - .12));
+    g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+    o.connect(g); g.connect(musicMaster());
+    o.start(time); o.stop(time + dur + .05);
+    lfo.start(time); lfo.stop(time + dur + .05);
+    mNote(freq * 2, time, dur * .8, "sine", vol * .18);
+  }
+  function mKick(time, vol){
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(170, time);
+    o.frequency.exponentialRampToValueAtTime(38, time + .14);
+    g.gain.setValueAtTime(vol || .5, time);
+    g.gain.exponentialRampToValueAtTime(.0001, time + .24);
+    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + .28);
+  }
+  /* booming 808 sub-bass: pitch drops into the root and rings out */
+  function m808(time, freq, dur, vol){
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(freq*3, time);
+    o.frequency.exponentialRampToValueAtTime(freq, time + .07);
+    g.gain.setValueAtTime(.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol || .42, time + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+    o.connect(g); g.connect(musicMaster()); o.start(time); o.stop(time + dur + .05);
+    mNote(freq*2, time, Math.min(dur, .3), "triangle", .05);
+  }
+  function mNoise(time, dur, filterType, freq, vol){
+    if(!music.noiseBuf){
+      music.noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      var d = music.noiseBuf.getChannelData(0);
+      for(var i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    }
+    var src = audio.createBufferSource(); src.buffer = music.noiseBuf; src.loop = true;
+    var f = audio.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
+    var g = audio.createGain();
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+    src.connect(f); f.connect(g); g.connect(musicMaster());
+    src.start(time); src.stop(time + dur + .05);
+  }
+  function mSnare(time){ mNoise(time, .14, "bandpass", 1800, .26); mNote(190, time, .08, "triangle", .07); }
+  function mClap(time){
+    mNoise(time, .05, "bandpass", 1400, .16);
+    mNoise(time + .018, .05, "bandpass", 1400, .16);
+    mNoise(time + .036, .16, "bandpass", 1400, .2);
+  }
+  function mHat(time, open){ mNoise(time, open ? .22 : .05, "highpass", 7000, open ? .1 : .065); }
+
+  function scheduleStep(track, s, t){
+    if(track === "hiphop"){
+      /* heavy-bass pattern: kick + long 808 sub on every bass hit,
+         clap-layered snare, trap hat rolls at the end of each bar */
+      var b = s % 16;
+      var bass808 = {0:[55,.62], 7:[55,.3], 10:[43.65,.55], 14:[65.41,.3],
+                     16:[55,.62], 23:[49,.34], 26:[41.2,.55], 30:[55,.3]}[s];
+      if(bass808){ mKick(t, bass808[1] > .4 ? .42 : .34); m808(t, bass808[0], bass808[1], .44); }
+      if(s === 3 || s === 19) mKick(t, .22);              /* ghost kicks */
+      if(b === 4 || b === 12){ mSnare(t); mClap(t); }
+      if(b % 2 === 0) mHat(t, b === 14); else if(b === 7 || b === 15) mHat(t, false);
+      if(b === 15){ mHat(t + STEP_DUR.hiphop*.5, false); mHat(t + STEP_DUR.hiphop*.75, false); }
+      if(s === 0) mNote(55, t, 2.7, "sine", .1);          /* sub floor under bar 1 */
+      if(s === 16) mNote(49, t, 2.7, "sine", .09);        /* sub floor under bar 2 */
+      if(s === 16) [440,523.25,659.25,783.99].forEach(function(f){ mNote(f, t, .34, "triangle", .026); });
+      var riff = {2:880, 5:1046.5, 11:783.99, 18:880, 21:659.25, 27:783.99}[s];
+      if(riff) mPluck(riff, t, .034);
+    } else if(track === "chinese"){
+      /* Chinese pop ballad in D: D - A - Bm - G, one chord per bar.
+         Piano arpeggios ripple under a string pad and a soft ballad
+         beat, while the erhu-style lead sings a pentatonic line with
+         long held notes, the way a Mandopop/Cantopop love song does. */
+      var bar = Math.floor(s/8), w8 = s % 8;
+      var chordTones = [[293.66,369.99,440],[220,277.18,329.63],
+                        [246.94,293.66,369.99],[196,246.94,293.66]][bar];
+      var bassRoot = [146.83,110,123.47,98][bar];
+      if(w8 === 0) chordTones.forEach(function(f){ mPad(f, t, 2.85, .02); });
+      /* piano: rolling arpeggio, root doubled low on the downbeat */
+      var arp = [0,1,2,1,0,2,1,2][w8];
+      mPluck(chordTones[arp] * 2, t, w8 % 2 === 0 ? .042 : .03);
+      if(w8 === 0) mPluck(bassRoot * 2, t, .05);
+      if(w8 === 4) mPluck(bassRoot * 3, t, .028);
+      /* gentle ballad drums: soft kick, brushed snare, shaker ticks */
+      if(w8 === 0 || w8 === 4) mKick(t, .16);
+      if(w8 === 2 || w8 === 6) mNoise(t, .16, "bandpass", 1600, .07);
+      mNoise(t, .04, "highpass", 8000, w8 % 2 === 0 ? .02 : .012);
+      /* warm bass holding the root, fifth as a passing note */
+      if(w8 === 0) mNote(bassRoot, t, 1.35, "sine", .11);
+      if(w8 === 4) mNote(bassRoot, t, .8, "sine", .08);
+      if(w8 === 6) mNote(bassRoot * 1.5, t, .55, "sine", .055);
+      /* the sung line: [step, freq, length in steps] */
+      var lead = {0:[587.33,3], 3:[493.88,1], 4:[440,2], 6:[493.88,2],
+                  8:[554.37,3], 11:[493.88,1], 12:[440,2], 14:[369.99,2],
+                  16:[587.33,2], 18:[659.25,2], 20:[739.99,3], 23:[659.25,1],
+                  24:[587.33,3], 27:[493.88,1], 28:[440,2], 30:[369.99,2]}[s];
+      if(lead) mLead(lead[0], t, lead[1] * STEP_DUR.chinese * 1.02, .085);
+      /* guzheng-style sparkle answering at each phrase end */
+      if(s === 7 || s === 15 || s === 23 || s === 31){
+        [880,739.99,587.33].forEach(function(f, i){ mPluck(f, t + i*.09, .026 - i*.006); });
+      }
+    } else { /* english pop: C - G - Am - F */
+      var chords = [[261.63,329.63,392],[246.94,293.66,392],[220,261.63,329.63],[174.61,220,261.63]];
+      var roots = [130.81,98,110,87.31];
+      var ci = Math.floor(s/8), w = s % 8;
+      if(w === 0 || w === 4) mKick(t, .3);
+      if(w === 2 || w === 6) mSnare(t);
+      mHat(t, false);
+      if(w === 0) chords[ci].forEach(function(f){ mNote(f, t, 2.3, "triangle", .034); });
+      if(w % 2 === 1) mPluck(chords[ci][w % 3] * 2, t, .038);
+      if(w === 0 || w === 4) mNote(roots[ci], t, .42, "triangle", .15);
+      if(w === 6) mNote(roots[ci] * 1.5, t, .3, "triangle", .09);
+      var tune = {0:659.25,2:587.33,4:523.25,6:587.33, 8:587.33,10:493.88,12:587.33,14:783.99,
+                  16:659.25,18:523.25,20:440,22:523.25, 24:587.33,26:523.25,28:440,30:523.25}[s];
+      if(tune) mNote(tune, t, .52, "sine", .075);
+    }
+  }
+  function scheduleMusic(){
+    while(music.nextTime < audio.currentTime + .28){
+      scheduleStep(music.track, music.step, music.nextTime);
+      music.nextTime += STEP_DUR[music.track];
+      music.step = (music.step + 1) % 32;
+    }
+  }
+  function startMusic(){
+    music.wanted = true;
+    ensureAudio();
+    if(!audio || !soundOn) return;
+    var track = musicTrackForSkin(state.crush.skin);
+    if(music.timer && music.track === track) return;
+    music.track = track; music.step = 0; music.nextTime = audio.currentTime + .07;
+    if(!music.timer) music.timer = setInterval(scheduleMusic, 90);
+    scheduleMusic();
+  }
+  function stopMusic(){
+    if(music.timer){ clearInterval(music.timer); music.timer = null; }
+  }
+
+  /* ---------------- game ---------------- */
+  var DAY_SECONDS = 75;               /* 9am -> 5pm */
+  var scene = $("scene"), bubble = $("bubble"), alertMark = $("alertMark"), riskTag = $("riskTag");
+  var game = null, raf = null, lastTs = null;
+
+  var PHONE_LINES = [
+    "…that's not my stapler!",
+    "No no, YOU hang up first.",
+    "Q3 synergies, blah blah…",
+    "My cat did WHAT?!",
+    "Per my last email…",
+    "Ha! Classic Brenda!",
+    "The printer is haunted? Again?",
+    "Yes, mother, I'm eating well."
+  ];
+  var TURN_LINES = ["Mm-hmm… hold on…", "Right, right… one sec…", "Uh-huh…?", "Wait, say that again…"];
+  var WATCH_LINES = ["Ahem.", "I see you two.", "Working hard, I hope?", "Hmm. Interesting.", "Eyes on your screens."];
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  /* Phone pattern: she chats facing LEFT (safe), then TURNS RIGHT toward the
+     couple. Each right turn rolls 1-in-3: heads she finishes the call
+     (warn -> watch), tails she turns back left and keeps chatting. */
+  function leftChatTime(){ return Math.max(.9, rand(1.3, 1.75) - game.progress*.25); }
+  function setFacing(dir){
+    game.facing = dir;
+    scene.setAttribute("data-facing", dir);
+  }
+  function showAlert(mark, turn){
+    alertMark.textContent = mark;
+    alertMark.classList.add("show");
+    alertMark.classList.toggle("turn", !!turn);
+  }
+  function hideAlert(){ alertMark.classList.remove("show"); alertMark.classList.remove("turn"); }
+
+  function setBoss(mode){
+    game.boss = mode;
+    scene.setAttribute("data-boss", mode);
+    if(mode === "phone"){
+      setFacing("left");
+      hideAlert();
+      bubble.textContent = "📞 " + pick(PHONE_LINES);
+      bubble.className = "show";
+      game.bossUntil = game.t + leftChatTime();
+    } else if(mode === "warn"){
+      setFacing("right");
+      showAlert("!", false);
+      bubble.textContent = "Okay, gotta go — bye!";
+      bubble.className = "show danger";
+      tone(880, .18, "triangle", .1);
+      game.bossUntil = game.t + Math.max(.7, rand(.9, 1.15) - game.progress*.2);
+    } else if(mode === "watch"){
+      setFacing("right");
+      showAlert("!", false);
+      bubble.textContent = pick(WATCH_LINES);
+      bubble.className = "show danger";
+      game.bossUntil = game.t + rand(1.7, 2.9);
+    }
+  }
+  function bossTurnRight(){
+    setFacing("right");
+    game.willFinish = Math.random() < 1/3;
+    showAlert("?", true);
+    bubble.textContent = pick(TURN_LINES);
+    bubble.className = "show turn";
+    tone(740, .12, "triangle", .05);
+    game.bossUntil = game.t + rand(.78, .95);
+  }
+  function bossTurnBack(){
+    setFacing("left");
+    hideAlert();
+    bubble.textContent = "📞 " + pick(PHONE_LINES);
+    bubble.className = "show";
+    game.bossUntil = game.t + leftChatTime();
+  }
+
+  function startGame(){
+    ensureAudio();
+    game = {
+      t:0, progress:0, score:0, suspicion:0, holding:false, holdTime:0,
+      kisses:0, longest:0, boss:"idle", bossUntil:0, facing:"left", willFinish:false,
+      paused:false, over:false, heartTimer:0, kissTimer:0, pressStart:0
+    };
+    startMusic();
+    document.body.classList.add("playing");
+    $("result").classList.remove("show");
+    scene.classList.remove("kissing");
+    $("pauseBtn").textContent = "⏸ Pause";
+    setBoss("phone");
+    updateHud();
+    lastTs = null;
+    if(raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+    scene.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  function endGame(caught){
+    game.over = true; game.holding = false;
+    scene.classList.remove("kissing");
+    $("kissBtn").classList.remove("holding");
+    riskTag.classList.remove("show");
+    var score = Math.floor(game.score);
+    var title, text;
+    if(caught){
+      scene.setAttribute("data-boss","caught");
+      bubble.textContent = "HR. NOW. Both of you.";
+      bubble.className = "show danger";
+      setFacing("right"); showAlert("!", false);
+      title = "Caught! 😳";
+      text = "The boss saw everything. You got the HR talk, a formal warning, and — worth it — a story you'll tell forever. Score kept: " + score.toLocaleString() + ".";
+      tone(392,.25,"square",.08); setTimeout(function(){tone(311,.25,"square",.08);},180);
+      setTimeout(function(){tone(233,.45,"square",.09);},360);
+    } else {
+      scene.setAttribute("data-boss","idle");
+      setFacing("left");
+      bubble.className = ""; hideAlert();
+      if(score >= 2500){
+        title = "★ The classic ending ★";
+        text = "2,500+! Just like the original game promised: at 5pm you walk out holding hands, the whole office applauds, and the boss pretends not to notice. Love wins.";
+        burstHearts(26);
+        [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){tone(f,.3,"triangle",.12);}, i*130); });
+      } else if(score >= 1500){
+        title = "Sweethearts by 5pm 💕";
+        text = "So close to legendary. Your crush slips you a note on the way out: “Same time tomorrow?” Reach 2,500 for the special ending.";
+        burstHearts(14);
+      } else if(score >= 800){
+        title = "A shy little spark ✨";
+        text = "A few stolen kisses and a lot of blushing. Your crush is definitely interested — be braver during those phone calls tomorrow.";
+      } else {
+        title = "Just coworkers… for now";
+        text = "Mostly typing, very little kissing. Remember: when the boss is on the phone, that's your moment. Hold longer to build your combo!";
+      }
+    }
+    $("resultTitle").textContent = title;
+    $("resultText").textContent = text;
+    $("statScore").textContent = score.toLocaleString();
+    $("statKisses").textContent = game.kisses;
+    $("statLongest").textContent = game.longest.toFixed(1) + "s";
+    setTimeout(function(){ $("result").classList.add("show"); }, caught ? 900 : 500);
+  }
+
+  function fmtTime(progress){
+    var mins = 9*60 + progress*8*60;
+    var h = Math.floor(mins/60), m = Math.floor(mins%60);
+    var ampm = h >= 12 ? "PM" : "AM";
+    var h12 = h > 12 ? h-12 : h;
+    return h12 + ":" + (m<10?"0":"") + m + " " + ampm;
+  }
+  function skyColor(p){
+    var stops = [[174,227,245],[168,220,240],[250,205,150],[250,160,110]];
+    var x = Math.min(.999, p) * (stops.length-1), i = Math.floor(x), f = x-i;
+    var c = stops[i].map(function(v,k){ return Math.round(v + (stops[i+1][k]-v)*f); });
+    return "rgb("+c.join(",")+")";
+  }
+  function updateHud(){
+    if(!game) return;
+    $("scoreVal").textContent = Math.floor(game.score).toLocaleString();
+    var mult = 1 + Math.min(1.5, game.holdTime*.5);
+    var cv = $("comboVal");
+    cv.textContent = "×" + mult.toFixed(1);
+    cv.classList.toggle("hot", mult >= 2);
+    $("timeVal").textContent = fmtTime(game.progress);
+    $("dayFill").style.width = (game.progress*100) + "%";
+    var sf = $("susFill");
+    sf.style.width = game.suspicion + "%";
+    sf.style.background = game.suspicion > 66 ? "#e23b3b" : game.suspicion > 33 ? "#f08c2e" : "#3fae5a";
+    /* wall clock + sun */
+    var mins = 9*60 + game.progress*8*60;
+    $("hourHand").setAttribute("transform","rotate("+((mins/60%12)*30)+" 118 92)");
+    $("minHand").setAttribute("transform","rotate("+((mins%60)*6)+" 118 92)");
+    var ang = Math.PI * (1 - game.progress);
+    var sun = $("sun");
+    sun.setAttribute("cx", 789 + Math.cos(ang)*105);
+    sun.setAttribute("cy", 196 - Math.sin(ang)*118);
+    $("skyRect").setAttribute("fill", skyColor(game.progress));
+  }
+
+  function spawnHeart(big){
+    var h = document.createElement("span");
+    h.className = "heart"; h.textContent = "♥";
+    var size = big ? rand(30,54) : rand(18,36);
+    h.style.fontSize = size + "px";
+    h.style.left = "calc(73.5% + " + rand(-26,26) + "px)";
+    h.style.top = "calc(30% + " + rand(-8,14) + "px)";
+    h.style.setProperty("--drift", rand(-46,46) + "px");
+    h.style.setProperty("--spin", rand(-28,28) + "deg");
+    h.style.color = pick(["#ff5d84","#e85d75","#ff8fa3","#e23b3b"]);
+    $("hearts").appendChild(h);
+    setTimeout(function(){ h.remove(); }, 1300);
+  }
+  function burstHearts(n){
+    for(var i=0;i<n;i++) (function(i){ setTimeout(function(){ spawnHeart(true); }, i*70); })(i);
+  }
+
+  function loop(ts){
+    raf = requestAnimationFrame(loop);
+    if(!game || game.over) return;
+    if(lastTs === null) lastTs = ts;
+    var dt = Math.min(.05, (ts - lastTs)/1000);
+    lastTs = ts;
+    if(game.paused) return;
+
+    game.t += dt;
+    game.progress = Math.min(1, game.t / DAY_SECONDS);
+
+    /* boss state machine: left chat -> turn right (1/3 she finishes) -> … */
+    if(game.t >= game.bossUntil){
+      if(game.boss === "phone" && game.facing === "left") bossTurnRight();
+      else if(game.boss === "phone") game.willFinish ? setBoss("warn") : bossTurnBack();
+      else if(game.boss === "warn") setBoss("watch");
+      else if(game.boss === "watch") setBoss("phone");
+    }
+
+    /* kissing */
+    if(game.holding){
+      game.holdTime += dt;
+      game.longest = Math.max(game.longest, game.holdTime);
+      var mult = 1 + Math.min(1.5, game.holdTime*.5);
+      var rate = 55 * mult;
+      if(game.boss === "watch"){ rate *= 1.5; game.suspicion += 65*dt; }
+      else if(game.boss === "warn"){ game.suspicion += 25*dt; }
+      else if(game.boss === "phone" && game.facing === "right"){ game.suspicion += 7*dt; }
+      game.score += rate * dt;
+      game.heartTimer -= dt; game.kissTimer -= dt;
+      if(game.heartTimer <= 0){ spawnHeart(false); game.heartTimer = .16; }
+      if(game.kissTimer <= 0){ kissSound(); game.kissTimer = .42; }
+    } else {
+      game.holdTime = 0;
+    }
+    if(!game.holding || (game.boss === "phone" && game.facing === "left")){
+      game.suspicion = Math.max(0, game.suspicion - 20*dt);
+    }
+    riskTag.classList.toggle("show",
+      game.holding && (game.boss === "watch" || (game.boss === "phone" && game.facing === "right")));
+    updateHud();
+
+    if(game.suspicion >= 100){ game.suspicion = 100; updateHud(); endGame(true); return; }
+    if(game.progress >= 1){ endGame(false); return; }
+  }
+
+  /* ---------------- input ---------------- */
+  function pressStart(e){
+    if(!game || game.over || game.paused || game.holding) return;
+    if(e) e.preventDefault();
+    ensureAudio();
+    game.holding = true; game.holdTime = 0; game.pressStart = game.t;
+    game.pressStartMs = performance.now();
+    game.heartTimer = 0; game.kissTimer = 0;
+    scene.classList.add("kissing");
+    $("kissBtn").classList.add("holding");
+  }
+  function pressEnd(){
+    if(!game || !game.holding) return;
+    var elapsed = (performance.now() - (game.pressStartMs || performance.now())) / 1000;
+    if(Math.max(game.holdTime, elapsed) > .15) game.kisses++;
+    /* a quick tap still counts as a peck, even between animation frames */
+    if(elapsed < .25 && !game.over){
+      game.score += 8;
+      if(game.boss === "watch") game.suspicion += 6;
+      else if(game.boss === "warn") game.suspicion += 2;
+      else if(game.boss === "phone" && game.facing === "right") game.suspicion += 1;
+      spawnHeart(false); kissSound();
+      updateHud();
+    }
+    game.holding = false;
+    scene.classList.remove("kissing");
+    $("kissBtn").classList.remove("holding");
+    riskTag.classList.remove("show");
+  }
+  var kissBtn = $("kissBtn");
+  kissBtn.addEventListener("pointerdown", function(e){ kissBtn.setPointerCapture(e.pointerId); pressStart(e); });
+  kissBtn.addEventListener("pointerup", pressEnd);
+  kissBtn.addEventListener("pointercancel", pressEnd);
+  kissBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  scene.addEventListener("pointerdown", function(e){
+    if(document.body.classList.contains("playing") && !e.target.closest("#result")) pressStart(e);
+  });
+  window.addEventListener("pointerup", pressEnd);
+  window.addEventListener("pointercancel", pressEnd);
+  window.addEventListener("keydown", function(e){
+    if(e.code === "Space" && !e.repeat && document.body.classList.contains("playing")){
+      e.preventDefault(); pressStart(e);
+    }
+    if(e.code === "KeyP" && game && !game.over) togglePause();
+  });
+  window.addEventListener("keyup", function(e){
+    if(e.code === "Space") pressEnd();
+  });
+
+  function togglePause(){
+    if(!game || game.over) return;
+    game.paused = !game.paused;
+    if(game.paused){ pressEnd(); stopMusic(); }
+    else if(music.wanted) startMusic();
+    $("pauseBtn").textContent = game.paused ? "▶ Resume" : "⏸ Pause";
+    bubble.textContent = game.paused ? "⏸ Paused — coffee break." : bubble.textContent;
+    if(game.paused) bubble.className = "show";
+  }
+  $("pauseBtn").addEventListener("click", togglePause);
+  $("startBtn").addEventListener("click", startGame);
+  $("restartBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", startGame);
+  function backToSetup(){
+    if(game) game.over = true;
+    document.body.classList.remove("playing");
+    $("result").classList.remove("show");
+    scene.classList.remove("kissing");
+    scene.setAttribute("data-boss","idle");
+    scene.setAttribute("data-facing","left");
+    bubble.className = ""; hideAlert(); riskTag.classList.remove("show");
+    game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true};
+    updateHud();
+    if(music.wanted) startMusic();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  $("quitBtn").addEventListener("click", backToSetup);
+  $("changeBtn").addEventListener("click", backToSetup);
+
+  /* ---------------- init ---------------- */
+  buildPickers("you");
+  buildPickers("crush");
+  renderCharacters();
+  updateMusicTag();
+  game = {t:0,progress:0,score:0,suspicion:0,holdTime:0,over:true};
+  updateHud();
+})();
+</script>
+</body>
+</html>
